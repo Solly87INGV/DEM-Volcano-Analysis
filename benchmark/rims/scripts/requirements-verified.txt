@@ -1,0 +1,9 @@
+# Environment used to verify the rim scripts against the archived rims (2026-11-27)
+# Python 3.13.18
+numpy==2.5.3
+scipy==1.18.1
+scikit-image==0.26.0
+rasterio==1.5.2
+pyproj==3.8.0
+pysheds==0.5
+pyshp==3.1.9
