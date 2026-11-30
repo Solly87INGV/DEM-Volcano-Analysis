@@ -163,9 +163,13 @@ figures:
       rim: Long_Valley_rim.geojson
       z_rim_hand_m: 2956           # hand tracing, from the metrics of its run
       # z_rim of the published rim after a uniform outward displacement (pixels -> m).
-      # 'given': values computed by M.S. on the working DEM; 'cityblock'/'euclidean': recomputed here.
-      displacement_method: given
-      displacement_given: {0: 2645, 5: 2660, 10: 2679, 17: 2705, 25: 2752}
+      # rasterize_cityblock: rim rasterized at its geographic position (rasterio, pixel centres),
+      # dilated k times with a 3x3 cross; ring = dilation(4) - dilation(1) of the dilated mask; z_rim = P90.
+      # Same procedure as M.S. on the working DEM (EPSG:32611, 27.05 m); the expected values are his,
+      # and the script stops if a recomputed value differs from them by more than 1 m.
+      # Recomputed here (np.nanpercentile, linear): 2645.1, 2659.5, 2678.5, 2705.2, 2751.9 m.
+      displacement_method: rasterize_cityblock
+      displacement_expected_m: {0: 2645, 5: 2660, 10: 2679, 17: 2705, 25: 2752}
       displacement_px: [0, 5, 10, 17, 25]
       zoom_half_width_m: 4500
   figS_sheets:

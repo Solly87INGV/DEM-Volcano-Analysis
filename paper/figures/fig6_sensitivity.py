@@ -10,11 +10,21 @@ from common import load_dem, hillshade, rim_rc, rim_mask, ring_mask, extent_km, 
 def z_rim_displaced(dem, mask, k, method):
     if k == 0:
         m = mask
-    elif method == 'cityblock':
+    elif method in ('cityblock', 'rasterize_cityblock'):
         m = binary_dilation(mask, iterations=k)                  # 3x3 cross, as for the ring
     else:
         m = mask | (distance_transform_edt(~mask) <= k)
     return float(np.nanpercentile(dem[ring_mask(m)], 90))
+
+
+def rasterized_rim(geojson_path, transform, crs, shape):
+    """Published rim rasterized at its geographic position (pixel centres inside the polygon)."""
+    import json
+    from rasterio.features import rasterize
+    from rasterio.warp import transform_geom
+    g = json.load(open(geojson_path))
+    geom = (g['features'][0] if 'features' in g else g)['geometry']
+    return rasterize([transform_geom('EPSG:4326', crs, geom)], out_shape=shape, transform=transform).astype(bool)
 
 
 def main(cfg):
@@ -71,6 +81,12 @@ def main(cfg):
     px = lv['displacement_px']
     if lv['displacement_method'] == 'given':
         zr = [lv['displacement_given'][k] for k in px]
+    elif lv['displacement_method'] == 'rasterize_cityblock':
+        mr = rasterized_rim(cfg.rim(lv['rim']), t, crs, dem.shape)
+        zr = [z_rim_displaced(dem, mr, k, 'rasterize_cityblock') for k in px]
+        exp = lv.get('displacement_expected_m') or {}
+        bad = {k: (round(z, 1), exp[k]) for k, z in zip(px, zr) if k in exp and abs(z - exp[k]) > 1.0}
+        assert not bad, f'displacement curve differs from the expected values: {bad}'
     else:
         zr = [z_rim_displaced(dem, mask, k, lv['displacement_method']) for k in px]
     axp = fig.add_subplot(gs[2])
