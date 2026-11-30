@@ -1,4 +1,4 @@
-"""Fig. 2 - definitions of depth and volume on a schematic cross-section (one column)."""
+"""Fig. 3 (file Figure_3) - definitions of depth and volume on a schematic cross-section (one column)."""
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch

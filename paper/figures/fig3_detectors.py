@@ -1,4 +1,4 @@
-"""Fig. 3 - what each rim detector sees: Darwin (slope-based), Fentale (elevation contour),
+"""Fig. 2 (file Figure_2) - what each rim detector sees: Darwin (slope-based), Fentale (elevation contour),
 Puyehue (depression filling, continental). Intermediate products are recomputed with the
 functions and parameters of the frozen engine (release v0.5.2)."""
 import json

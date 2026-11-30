@@ -61,9 +61,9 @@ style:
 
 figures:
   fig1_workflow: {file: Figure_1, width: full, height_mm: 110}
-  fig2_definitions: {file: Figure_2, width: single, height_mm: 70}
+  fig2_definitions: {file: Figure_3, width: single, height_mm: 70}   # cited after the detectors: Fig. 3
   fig3_detectors:
-    file: Figure_3
+    file: Figure_2   # detectors: Fig. 2 (cited first, Section 2.5)
     width: full
     height_mm: 72
     cases: [Darwin, Fentale, Puyehue]

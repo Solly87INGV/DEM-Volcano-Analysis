@@ -63,10 +63,10 @@ def main(cfg):
         lanes.append(boxes)
     down(ax, t3, lanes[0][0], x=xl); down(ax, t3, lanes[1][0], x=xr)
     meas = Box(ax, (xl + xr) / 2, 0.085, (xr - xl) + LW, H,
-               'Measurement: area, equivalent diameter, depths, volume (Fig. 2)', LIGHT_GREY)
+               'Measurement: area, equivalent diameter, depths, volume (Fig. 3)', LIGHT_GREY)
     down(ax, lanes[0][-1], meas, x=xl); down(ax, lanes[1][-1], meas, x=xr)
     crit = Box(ax, 0.875, 0.085, 0.215, 0.13,
-               'Where automatic closure stops:\nreference rim from an explicit\ncriterion or a published\noutline (GeoJSON import)',
+               'Where automatic closure stops:\nreference rim from an explicit\ncriterion, a published outline\nor an operator tracing\n(GeoJSON import)',
                LIGHT_CRIT, fs=5.9)
     arrow(ax, (crit.left, crit.y), (meas.right, meas.y), color=style.C['criterion'])
     # every text inside its own box
