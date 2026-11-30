@@ -25,3 +25,14 @@ DEMs: Copernicus GLO-30 (via OpenTopography), reprojected to UTM by MorphoVolc s
 Hand-drawn rims of the same cases were used only to quantify operator variability; they are not reference rims.
 
 `scripts/` contains one script per criterion that regenerates these rims from the DEMs (all within one DEM pixel of the archived files); see `scripts/README.md`.
+
+## Pixel convention of the GeoJSON files (known issue of release v0.5.2)
+
+`volume_unified.py` v0.5.2 writes automatic rims (`caldera_rim_auto.geojson`, via `write_auto_rim_geojson` → `_pixel_to_map_xy`) with their vertices at pixel centres (column + 0.5, row + 0.5), whereas its loader (`load_edited_rim_contour_from_geojson`) converts coordinates with the inverse transform alone, i.e. as pixel corners. The two differ by half a pixel (10–15 m on the benchmark grids).
+
+- **The files in this folder are archived unchanged, because they reproduce the published values.** The scripts write them at pixel corners (`rasterio.transform.xy(..., offset="ul")`), so the loader reads each vertex exactly where the criterion found it. In a GIS, the criterion-based rims therefore appear shifted by half a pixel to the north-west of the pixels selected by the criterion.
+- **Long Valley** (published rim, true geographic coordinates) is read half a pixel to the south-east; the effect on its values is negligible (*V*c −0.06%, *d*max/min −0.2%).
+- **Automatic rims re-imported** from their `caldera_rim_auto.geojson` are measured half a pixel to the south-east of the contour used in the run, and their depths can differ from the metrics by a few percent (e.g. Fentale, *d*max/min 342 m instead of 357 m). The values of the automatic cases come from the runs, not from re-imported files.
+- The paper figures (`paper/figures/common.py`) shift automatic rims back by half a pixel, so that the drawn rim is the measured contour.
+
+The engine is frozen; the fix (one convention for export and import) is planned for the next release, after a what-if analysis and a non-regression test on the 23 DEMs.

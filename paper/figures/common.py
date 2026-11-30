@@ -76,7 +76,13 @@ def hillshade(dem, transform, azimuth=315.0, altitude=45.0):
 
 
 def rim_rc(geojson_path, transform, crs, shape):
-    return vu.load_edited_rim_contour_from_geojson(Path(geojson_path), transform, crs, shape)
+    c = vu.load_edited_rim_contour_from_geojson(Path(geojson_path), transform, crs, shape)
+    if Path(geojson_path).name == 'caldera_rim_auto.geojson':
+        # The engine writes automatic rims at pixel centres (col + 0.5, row + 0.5) but its GeoJSON
+        # loader reads coordinates as pixel corners: shift back by half a pixel so that the drawn rim
+        # is the contour that was measured (checked: depths then match the metrics exactly).
+        c = c - 0.5
+    return c
 
 
 def rim_mask(contour, shape):
