@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Regenerate the 11 non-automatic reference rims and compare them with the archived ones.
+# Regenerate the 11 criterion-based and published reference rims and compare them with the archived ones;
+# optionally (KARTHALA set) run the check of the operator-traced Karthala rim.
 # Each script needs the dem_working.tif written by MorphoVolc step 1 for that DEM: process
 # the DEM in the app (with its GVP number) and point the variables below to
 # backend/outputs/<run>/dem_working.tif. Long Valley needs only the Bailey (1989) shapefile.
@@ -31,3 +32,6 @@ python3 izu_oshima_wall_crest.py   --dem "$IZU"         --out "$OUT/Izu-Oshima_r
 python3 piton_dolomieu_walltop.py  --dem "$PITON"       --out "$OUT/Piton_Dolomieu_rim.geojson" --ref $REF/Piton_Dolomieu_rim.geojson --vu $VU
 python3 pagan_crest.py             --dem "$PAGAN"       --out "$OUT/Pagan_rim.geojson"          --ref $REF/Pagan_rim.geojson          --vu $VU
 python3 tengger_wall_crest.py      --dem "$TENGGER"     --out "$OUT/Tengger_rim.geojson"        --ref $REF/Tengger_rim.geojson        --vu $VU
+if [ -n "${KARTHALA:-}" ]; then
+  python3 karthala_outer_wall_check.py --dem "$KARTHALA" --out "$OUT/Karthala_check.geojson" --ref $REF/Karthala_rim.geojson --vu $VU
+fi

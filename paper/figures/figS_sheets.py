@@ -16,6 +16,7 @@ ROLE = {  # legend label, colour key, line style
     'auto_out': ('automatic rim (out of domain, not used)', 'automatic', (0, (3, 1.5))),
     'crit': ('criterion-based rim (reference)', 'criterion', '-'),
     'pub': ('published rim (reference)', 'criterion', '-'),
+    'traced': ('rim traced by the operator (reference)', 'criterion', '-'),
 }
 
 
@@ -77,7 +78,7 @@ def sheet(cfg, fc, no, title, run, gvp, rims):
     for c, role in cons:
         check[f'{role} area (km2)'] = round(common.vu.calculate_area(c, t) / 1e6, 3)
 
-    focus = [c for c, role in cons if role in ('ref_auto', 'crit', 'pub')] or [c for c, _ in cons]
+    focus = [c for c, role in cons if role in ('ref_auto', 'crit', 'pub', 'traced')] or [c for c, _ in cons]
     if no == 4:   # Ambrym: detail on the outer caldera, which contains the inner depression
         focus = [c for c, role in cons if role == 'crit']
     win = crop_window(focus, dem.shape, margin=0.6, min_half_px=25)

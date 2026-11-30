@@ -20,6 +20,7 @@ the app imports (`caldera_rim_edited.geojson`), and can compare it with the arch
 | `piton_dolomieu_walltop.py` | Piton de la Fournaise (Dolomieu) | top of the crater wall |
 | `pagan_crest.py` | Pagan (summit crater) | first crest with 3 m prominence |
 | `tengger_wall_crest.py` | Tengger (Sea of Sand) | wall crest, W side closed |
+| `karthala_outer_wall_check.py` | Karthala (check only) | outer wall read from outside inward (first crest followed by a 40 m drop); **check** of the operator-traced reference rim, not a reference rim |
 
 `rimlib.py` holds the shared I/O, ray sampling and comparison code. `run_all.sh` runs every
 script (paths to the `dem_working.tif` files are passed as environment variables).

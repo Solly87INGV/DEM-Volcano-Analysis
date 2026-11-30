@@ -84,11 +84,11 @@ figures:
       - [Alcedo, auto, '5', galapagos]
       - [Okmok, auto, '3', null]
       - [Ambrym, auto, '4, 11', null]
-      - [Karthala, auto, '6', null]
-      - [Fentale, auto, '7', null]
-      - [Miyakejima, auto, '8', japan]
-      - [Puyehue-Cordon Caulle, auto, '9', null]
-      - [Nyiragongo, auto, '10', virunga]
+      - [Fentale, auto, '6', null]
+      - [Miyakejima, auto, '7', japan]
+      - [Puyehue-Cordon Caulle, auto, '8', null]
+      - [Nyiragongo, auto, '9', virunga]
+      - [Karthala, crit, '10', null]
       - [Fogo, crit, '12', null]
       - [Aniakchak, crit, '13', null]
       - [Nyamulagira, crit, '14', virunga]
@@ -119,11 +119,11 @@ figures:
       - [Darwin, 5.54, 'area:23.9', null, null, auto]         # Munro and Rowland 1996
       - [Okmok, 10.34, null, 9.5, 10.0, auto]                 # Miller et al. 1998; Larsen et al. 2015 (two values)
       - [Alcedo, 7.05, 'area:41.6', null, null, auto]         # Munro and Rowland 1996
-      - [Karthala, 3.94, 'ellipse:4x3', null, null, auto]     # Strong and Jacquot 1970
       - ['Fentale*', 2.94, 3.5, null, null, auto]             # Raggiunti et al. 2021 (major axis)
       - [Miyakejima, 1.30, 1.6, null, null, auto]             # Geshi et al. 2002
       - [Puyehue, 1.98, 2.5, null, null, auto]                # Singer et al. 2008
       - [Nyiragongo, 1.17, 1.2, null, null, auto]             # Barriere et al. 2022
+      - [Karthala, 2.92, 'ellipse:4x3', null, null, crit]     # Strong and Jacquot 1970 (operator-traced rim)
       - [Ambrym (outer), 12.10, 12.0, null, null, crit]       # Robin et al. 1993
       - [Fogo, 0.50, 0.5, null, null, crit]                   # GVP 1995, 2017
       - [Aniakchak, 10.08, 10.0, null, null, crit]            # Bacon et al. 2014
@@ -139,10 +139,10 @@ figures:
       - [Okmok, 710, 700, null, null, auto, Miller et al. 1998]
       - [Okmok, 710, 500, null, null, auto, Masterlark et al. 2010]
       - [Alcedo, 322, 260, null, null, auto, '']
-      - [Karthala, 196, 100, null, null, auto, '']
       - [Fentale, 357, 300, null, null, auto, '']
       - [Miyakejima, 447, 450, null, null, auto, '']
       - [Puyehue, 272, 280, null, null, auto, '']
+      - [Karthala, 314, 100, null, null, crit, '']
       - [Fogo, 164, null, 150, 180, crit, '']
       - [Aniakchak, 924, 1000, null, null, crit, '']
       - [Dolomieu, 394, null, 320, 340, crit, '']
@@ -184,11 +184,11 @@ figures:
       - [3, Okmok, S_Okmok, Okmok, [[auto, ref_auto]]]
       - [4, Ambrym, Ambrym_inner, Ambrym, [[auto, ref_auto], [Ambrym_outer_rim.geojson, crit]]]
       - [5, Alcedo, Alcedo, Alcedo, [[auto, ref_auto]]]
-      - [6, Karthala, S_Karthala, Karthala, [[auto, ref_auto]]]
-      - [7, Fentale, Fentale, Fentale, [[auto, ref_auto]]]
-      - [8, Miyakejima (Oyama), Miyakejima, Miyakejima, [[auto, ref_auto]]]
-      - [9, Puyehue, Puyehue, Puyehue-Cordon Caulle, [[auto, ref_auto]]]
-      - [10, Nyiragongo, Nyiragongo, Nyiragongo, [[auto, ref_auto]]]
+      - [6, Fentale, Fentale, Fentale, [[auto, ref_auto]]]
+      - [7, Miyakejima (Oyama), Miyakejima, Miyakejima, [[auto, ref_auto]]]
+      - [8, Puyehue, Puyehue, Puyehue-Cordon Caulle, [[auto, ref_auto]]]
+      - [9, Nyiragongo, Nyiragongo, Nyiragongo, [[auto, ref_auto]]]
+      - [10, Karthala, S_Karthala, Karthala, [[auto, auto_not_used], [Karthala_rim.geojson, traced]]]
       - [11, Fogo (Pico do Fogo summit crater), S_Fogo, Fogo, [[auto, auto_not_used], [Fogo_rim.geojson, crit]]]
       - [12, Aniakchak, S_Aniakchak, Aniakchak, [[auto, auto_not_used], [Aniakchak_rim.geojson, crit]]]
       - [13, Valles, S_Valles, Valles Caldera, [[auto, auto_not_used], [Valles_rim.geojson, crit]]]

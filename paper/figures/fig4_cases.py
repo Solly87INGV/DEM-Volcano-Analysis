@@ -84,7 +84,7 @@ def main(cfg):
     main_specs = [(lon, lat, lab) for name, kind, lab, cl, lon, lat in pts if cl is None]
     layout.place_labels(axg, main_specs, fontsize=5.6)
     h = [plt.Line2D([], [], ls='none', **symbol('auto', C), label='automatic rim'),
-         plt.Line2D([], [], ls='none', **symbol('crit', C), label='criterion-based or\npublished rim'),
+         plt.Line2D([], [], ls='none', **symbol('crit', C), label='criterion-based, published\nor traced rim'),
          plt.Line2D([], [], ls='none', **symbol('out', C), label='out of domain'),
          plt.Line2D([], [], ls='none', **symbol('outside_set', C), label='Raung (outside the set)')]
     axg.legend(handles=h, loc='center left', bbox_to_anchor=(1.01, 0.5), fontsize=6, frameon=False)

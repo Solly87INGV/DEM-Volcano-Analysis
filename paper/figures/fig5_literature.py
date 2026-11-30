@@ -94,7 +94,7 @@ def main(cfg):
     main_lab.append((600, 710, 'Okmok', [90]))
     layout.place_labels(axi, inset_lab, fontsize=4.8)
     leg = layout.legend_auto(ax2, [plt.Line2D([], [], ls='none', **marker_style('auto'), label='automatic rim'),
-                                   plt.Line2D([], [], ls='none', **marker_style('crit'), label='criterion-based rim'),
+                                   plt.Line2D([], [], ls='none', **marker_style('crit'), label='criterion-based or traced rim'),
                                    plt.Line2D([], [], color='0.35', lw=0.7, label='1:1')], outside='right', frameon=False)
     layout.place_labels(ax2, main_lab, fontsize=5.2)
     layout.place_labels(ax1, labels_a, fontsize=5.6)
