@@ -134,10 +134,8 @@ figures:
       - [Izu-Oshima, 3.01, null, 3.0, 4.5, crit]              # JMA 2013 (range)
       - [Nyamulagira, 2.11, null, 2.0, null, crit]            # Burgi et al. 2021 (lower bound)
     depth_m:       # name, measured d_max/min, published, published_low, published_high, kind, source tag
-      - [Fernandina, 897, 1100, null, null, auto, M&R]
-      - [Fernandina, 897, null, 920, 950, auto, F.G.]
-      - [Darwin, 302, 200, null, null, auto, M&R]
-      - [Darwin, 302, null, 290, 300, auto, F.G.]
+      - [Fernandina, 897, 1100, null, null, auto, '']        # Munro and Rowland 1996
+      - [Darwin, 302, 200, null, null, auto, '']             # Munro and Rowland 1996
       - [Okmok, 710, 700, null, null, auto, Miller et al. 1998]
       - [Okmok, 710, 500, null, null, auto, Masterlark et al. 2010]
       - [Alcedo, 322, 260, null, null, auto, '']

@@ -87,13 +87,10 @@ def main(cfg):
     for xa, meas, r in big:
         name, src = r[0], r[6]
         in_inset = xa <= 480 and meas <= 480
-        if name == 'Darwin':                       # pair inside the inset: one label per point
-            inset_lab.append((xa, meas, f'Darwin ({src})'))
-        elif src:                                  # pair in the main panel: source tag below each point
+        if src:                                  # pair in the main panel: source tag below each point
             main_lab.append((xa, meas, src, [-90, -60, -120]))
         else:
             (inset_lab if in_inset else main_lab).append((xa, meas, name))
-    main_lab.append((935, 897, 'Fernandina', [90, 120, 60]))   # name above the pair
     main_lab.append((600, 710, 'Okmok', [90]))
     layout.place_labels(axi, inset_lab, fontsize=4.8)
     leg = layout.legend_auto(ax2, [plt.Line2D([], [], ls='none', **marker_style('auto'), label='automatic rim'),
