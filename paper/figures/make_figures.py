@@ -9,7 +9,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
-FIGURES = ['fig1_workflow', 'fig2_definitions', 'fig3_detectors', 'fig4_cases', 'fig5_literature', 'fig6_sensitivity']
+FIGURES = ['fig1_workflow', 'fig2_definitions', 'fig3_detectors', 'fig4_cases', 'fig5_literature', 'fig6_sensitivity',
+           'figS_sheets']   # figS_sheets: Figs. S1-S24 (first run ~25 min: edifice bases of large tiles, then cached)
 
 
 def main():

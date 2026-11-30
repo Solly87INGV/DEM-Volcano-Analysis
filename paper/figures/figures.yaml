@@ -25,6 +25,22 @@ runs:
   Ambrym_outer: ddb0929d-13a8-4e54-9be3-d180f8014249
   Valles: e6a33803-1044-4e06-9198-2832a4754fa4
   Long_Valley: _nonreg_vu/Long_Valley/new
+  # Supplementary per-volcano sheets (Figs. S1-S24): working tile and automatic rim of each case
+  S_Okmok: _nonreg_vu/Okmok/new
+  S_Karthala: _nonreg_vu/Karthala/new
+  S_Fogo: _nonreg_vu/Fogo_recenter/new
+  S_Aniakchak: _nonreg_vu/Aniakchak/new
+  S_Valles: _nonreg_vu/Valles/new
+  S_Chaiten: _nonreg_vu/Chaiten/new
+  S_Izu: _nonreg_vu/Izu-Oshima_2/new
+  S_Piton: _nonreg_vu/Piton_de_la_fournaise/new
+  S_Nyamulagira: _nonreg_vu/Nyamulagira/new
+  S_Pagan: _nonreg_vu/Pagan/new
+  S_Tengger: _nonreg_vu/Tengger/new
+  S_Arenal: _nonreg_vu/Arenal/new
+  S_Lewotolok: _nonreg_vu/Lewotolok/new
+  S_Kikai: _nonreg_vu/kikai/new
+  S_Raung: b4dcf10f-24fa-4ba6-9534-a130d460a919
 
 style:
   dpi: 300
@@ -154,3 +170,34 @@ figures:
       displacement_given: {0: 2645, 5: 2660, 10: 2679, 17: 2705, 25: 2752}
       displacement_px: [0, 5, 10, 17, 25]
       zoom_half_width_m: 4500
+  figS_sheets:
+    width: full
+    height_mm: 100
+    # [fig. no., title, run (working DEM and automatic rim), GVP name, rims]
+    # rim roles: ref_auto = automatic rim used as reference; auto_not_used = automatic rim not used;
+    # auto_out = automatic rim of an out-of-domain case; crit = criterion-based rim; pub = published rim
+    sheets:
+      - [1, Fernandina, Fernandina, Fernandina, [[auto, ref_auto]]]
+      - [2, Darwin, Darwin, Darwin, [[auto, ref_auto]]]
+      - [3, Okmok, S_Okmok, Okmok, [[auto, ref_auto]]]
+      - [4, Ambrym, Ambrym_inner, Ambrym, [[auto, ref_auto], [Ambrym_outer_rim.geojson, crit]]]
+      - [5, Alcedo, Alcedo, Alcedo, [[auto, ref_auto]]]
+      - [6, Karthala, S_Karthala, Karthala, [[auto, ref_auto]]]
+      - [7, Fentale, Fentale, Fentale, [[auto, ref_auto]]]
+      - [8, Miyakejima (Oyama), Miyakejima, Miyakejima, [[auto, ref_auto]]]
+      - [9, Puyehue, Puyehue, Puyehue-Cordon Caulle, [[auto, ref_auto]]]
+      - [10, Nyiragongo, Nyiragongo, Nyiragongo, [[auto, ref_auto]]]
+      - [11, Fogo (Pico do Fogo summit crater), S_Fogo, Fogo, [[auto, auto_not_used], [Fogo_rim.geojson, crit]]]
+      - [12, Aniakchak, S_Aniakchak, Aniakchak, [[auto, auto_not_used], [Aniakchak_rim.geojson, crit]]]
+      - [13, Valles, S_Valles, Valles Caldera, [[auto, auto_not_used], [Valles_rim.geojson, crit]]]
+      - [14, Long Valley, Long_Valley, Long Valley, [[auto, auto_not_used], [Long_Valley_rim.geojson, pub]]]
+      - [15, Chaitén, S_Chaiten, Chaiten, [[auto, auto_not_used], [Chaiten_rim.geojson, crit]]]
+      - [16, Izu-Oshima, S_Izu, Izu-Oshima, [[auto, auto_not_used], [Izu-Oshima_rim.geojson, crit]]]
+      - [17, Piton de la Fournaise (Dolomieu crater), S_Piton, "Fournaise, Piton de la", [[auto, auto_not_used], [Piton_Dolomieu_rim.geojson, crit]]]
+      - [18, Nyamulagira, S_Nyamulagira, Nyamulagira, [[auto, auto_not_used], [Nyamulagira_rim.geojson, crit]]]
+      - [19, Pagan (Mount Pagan summit crater), S_Pagan, Pagan, [[auto, auto_not_used], [Pagan_rim.geojson, crit]]]
+      - [20, Tengger (Sea of Sand caldera), S_Tengger, Tengger Caldera, [[auto, auto_not_used], [Tengger_rim.geojson, crit]]]
+      - [21, Arenal, S_Arenal, Arenal, [[auto, auto_out]]]
+      - [22, Lewotolok, S_Lewotolok, Lewotolok, [[auto, auto_out]]]
+      - [23, Kikai, S_Kikai, Kikai, [[auto, auto_out]]]
+      - [24, Raung (outside the benchmark set), S_Raung, Raung, [[auto, ref_auto]]]

@@ -15,6 +15,7 @@ outputs of the frozen release v0.5.2.
 | `fig4_cases.py` | Fig. 4, six representative cases and location map |
 | `fig5_literature.py` | Fig. 5, measured versus published diameter and depth |
 | `fig6_sensitivity.py` | Fig. 6, sensitivity of the volume to the rim position (Long Valley) |
+| `figS_sheets.py` | Figs. S1–S24, per-volcano sheets of the Supplementary material (Section S2). The edifice base is recomputed with the frozen engine and cached in `out/_cache/`: the first run takes about 25 minutes, later runs about 2 s per sheet. Select sheets with `SHEETS=4,12`. |
 | `make_figures.py` | builds all figures, or a subset with `--only` |
 | `data/coastlines_gshhs_l.npz` | low-resolution coastlines for the location map |
 
