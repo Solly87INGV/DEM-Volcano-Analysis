@@ -1,4 +1,4 @@
-"""Fig. 6 - sensitivity of the volume to the rim position: (a) Table S5; (b) Long Valley,
+"""Fig. 6 - sensitivity of the volume to the rim position: (a) Supplementary Table S4; (b) Long Valley,
 published rim and reference ring; (c) z_rim of the published rim after a uniform outward displacement."""
 import numpy as np
 import matplotlib as mpl
@@ -28,7 +28,7 @@ def main(cfg):
     ax = fig.add_subplot(gs[0])
     ax.axhline(0, color='0.6', lw=0.5, gid='data'); ax.axvline(0, color='0.6', lw=0.5, gid='data')
     labs = []
-    for name, tr, pos, dA, dV in fc['table_s5']:
+    for name, tr, pos, dA, dV in fc['table_s4']:
         m, c = sym[pos]
         ax.plot([dA], [dV], marker=m, ms=5, mec=c, mew=1.0, mfc=(c if tr == 'guided' else 'white'), ls='none')
         prefer = {'Long Valley': [180, 160, 200], 'Chaitén': [0, 20, -20]}.get(name)

@@ -136,7 +136,7 @@ figures:
     file: Figure_6
     width: full
     height_mm: 80
-    table_s5:   # name, tracing, reference-rim position, dA %, dV %
+    table_s4:   # name, tracing, reference-rim position, dA %, dV %
       - [Aniakchak, guided, crest, 1.6, -1.0]
       - [Nyamulagira, guided, crest, 2.3, -5.9]
       - [Valles, guided, crest, 1.8, -7.2]
