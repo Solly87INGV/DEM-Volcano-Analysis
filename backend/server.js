@@ -1069,54 +1069,6 @@ app.get('/api/gvp/:vnum', (req, res) => {
 });
 
 // ---------------------------
-// Other legacy endpoints (kept)
-// ---------------------------
-app.post('/shadedRelief', upload.single('demFile'), (req, res) => {
-  const file = req.file;
-  if (!file) return res.status(400).send('Nessun file caricato.');
-
-  const scriptPath = path.join(__dirname, 'scripts', 'generate_shaded_relief.py');
-  const absFilePath = path.resolve(file.path);
-
-  const child = spawnPython({ processId: uuidv4(), args: [scriptPath, absFilePath] });
-
-  child.on('close', (code) => {
-    if (code !== 0) return res.status(500).json({ error: 'Errore durante la generazione dello Shaded Relief.' });
-    return res.json({ message: 'Shaded Relief generated successfully' });
-  });
-});
-
-app.post('/calculateSlopes', upload.single('demFile'), (req, res) => {
-  const file = req.file;
-  if (!file) return res.status(400).send('Nessun file caricato.');
-
-  const scriptPath = path.join(__dirname, 'scripts', 'generate_slopes.py');
-  const absFilePath = path.resolve(file.path);
-
-  const child = spawnPython({ processId: uuidv4(), args: [scriptPath, absFilePath] });
-
-  child.on('close', (code) => {
-    if (code !== 0) return res.status(500).json({ error: 'Errore durante la generazione delle due pendenze.' });
-    return res.json({ message: 'Slope calculation successful' });
-  });
-});
-
-app.post('/calculateCurvatures', upload.single('demFile'), (req, res) => {
-  const file = req.file;
-  if (!file) return res.status(400).send('Nessun file caricato.');
-
-  const scriptPath = path.join(__dirname, 'scripts', 'calculate_curvatures.py');
-  const absFilePath = path.resolve(file.path);
-
-  const child = spawnPython({ processId: uuidv4(), args: [scriptPath, absFilePath] });
-
-  child.on('close', (code) => {
-    if (code !== 0) return res.status(500).json({ error: 'Errore durante la generazione delle curvature.' });
-    return res.json({ message: 'Curvature calcolate con successo' });
-  });
-});
-
-// ---------------------------
 // Serve React build (Docker prod) — SPA fallback with exclusions
 // ---------------------------
 const frontendBuildDir = process.env.FRONTEND_BUILD_DIR ? path.resolve(process.env.FRONTEND_BUILD_DIR) : null;
@@ -1131,9 +1083,6 @@ if (frontendBuildDir && fs.existsSync(frontendBuildDir)) {
       req.path.startsWith('/calculateVolume') ||
       req.path.startsWith('/processStatus') ||
       req.path.startsWith('/processComplete') ||
-      req.path.startsWith('/shadedRelief') ||
-      req.path.startsWith('/calculateSlopes') ||
-      req.path.startsWith('/calculateCurvatures') ||
       req.path.startsWith('/analysis') ||
       req.path.startsWith('/api/report') ||
       req.path.startsWith('/api/metrics') ||
