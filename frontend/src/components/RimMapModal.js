@@ -17,6 +17,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import '@geoman-io/leaflet-geoman-free';
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css';
+import { validateImportedRim } from './rimImport';
 
 function FitToData({ previewBounds, geojson, drawingNew = false }) {
   const map = useMap();
@@ -439,8 +440,10 @@ export default function RimMapModal({ open, onClose, processId }) {
   const [drawingComplete, setDrawingComplete] = useState(false);
   const [rimEditMethod, setRimEditMethod] = useState('');
   const [dirty, setDirty] = useState(false);
+  const [importMsg, setImportMsg] = useState(null);
 
   const featureGroupRef = useRef(null);
+  const importInputRef = useRef(null);
 
   const loadData = useCallback(async () => {
     if (!processId) return;
@@ -483,6 +486,7 @@ export default function RimMapModal({ open, onClose, processId }) {
 
     setIsEditing(false);
     setDrawMode(null);
+    setImportMsg(null);
 
     loadData();
   }, [open, processId, loadData]);
@@ -554,6 +558,71 @@ export default function RimMapModal({ open, onClose, processId }) {
           e?.message ||
           'Failed to save edited rim.'
       );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // v0.5.3: import a rim polygon from a local GeoJSON file. The Feature read
+  // from the file is posted unchanged (no Leaflet round trip, which would round
+  // the coordinates to 6 decimals), so the engine receives the file's coordinates.
+  const handleImportFile = async (e) => {
+    const file = e?.target?.files?.[0];
+    if (e?.target) e.target.value = '';
+    if (!file) return;
+
+    setImportMsg(null);
+
+    let feature = null;
+    try {
+      let payload = null;
+      try {
+        payload = JSON.parse(await file.text());
+      } catch {
+        throw new Error('The file is not valid JSON.');
+      }
+      feature = validateImportedRim(payload, previewBounds);
+    } catch (err) {
+      setImportMsg({ severity: 'error', text: `${file.name}: ${err.message}` });
+      return;
+    }
+
+    if (
+      rimPayload?.rim_source === 'edited' &&
+      !window.confirm(
+        `This run already has an edited rim. Replace it with the polygon from "${file.name}"?`
+      )
+    ) {
+      return;
+    }
+
+    const toSave = {
+      type: 'Feature',
+      geometry: feature.geometry,
+      properties: {
+        ...(feature.properties && typeof feature.properties === 'object' ? feature.properties : {}),
+        import_method: 'geojson_file',
+        import_file_name: file.name,
+        imported_at: new Date().toISOString(),
+      },
+    };
+
+    try {
+      setSaving(true);
+      await axios.post(`/api/rim/${processId}`, toSave, {
+        headers: { 'Content-Type': 'application/json' },
+      });
+      await loadData();
+      setImportMsg({
+        severity: 'success',
+        text: `Imported "${file.name}" as the edited rim of this run. Press Recalculate in the results panel to update the results.`,
+      });
+    } catch (err) {
+      console.error('Import rim failed:', err);
+      setImportMsg({
+        severity: 'error',
+        text: `${file.name}: ${err?.response?.data?.error || err?.message || 'Failed to save the imported rim.'}`,
+      });
     } finally {
       setSaving(false);
     }
@@ -721,6 +790,22 @@ export default function RimMapModal({ open, onClose, processId }) {
 
               <Button
                 variant="outlined"
+                onClick={() => importInputRef.current && importInputRef.current.click()}
+                disabled={isBusy || !previewBounds}
+              >
+                Import GeoJSON
+              </Button>
+
+              <input
+                ref={importInputRef}
+                type="file"
+                accept=".geojson,.json,application/geo+json,application/json"
+                style={{ display: 'none' }}
+                onChange={handleImportFile}
+              />
+
+              <Button
+                variant="outlined"
                 color="warning"
                 onClick={handleResetToAuto}
                 disabled={isBusy || !isEditedSource}
@@ -772,6 +857,14 @@ export default function RimMapModal({ open, onClose, processId }) {
       </DialogTitle>
 
       <DialogContent sx={{ p: 0, position: 'relative' }}>
+        {importMsg ? (
+          <Box sx={{ p: 1.5, pb: 0 }}>
+            <Alert severity={importMsg.severity} onClose={() => setImportMsg(null)}>
+              {importMsg.text}
+            </Alert>
+          </Box>
+        ) : null}
+
         {loading ? (
           <Box
             sx={{
