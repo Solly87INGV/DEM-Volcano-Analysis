@@ -32,13 +32,13 @@ Apart from Karthala, hand-drawn rims were used only to quantify the sensitivity 
 
 ## Pixel convention of the GeoJSON files
 
-**From v0.6.0 a rim is measured where its coordinates are.** Automatic rims, rims drawn in the app and rims from a GIS all follow this rule, and an automatic rim that is exported and imported again gives the values of its run.
+**From v0.6.0 a rim is measured where its coordinates are.** Automatic rims, rims drawn in the app and rims from a GIS all follow this rule, and an automatic rim that is exported and imported again gives the values of its run (rims of more than 2000 points are thinned on export, with an effect below 0.005% at Okmok).
 
 Up to v0.5.3 this was not the case: automatic rims were written correctly, but a rim read from a file (drawn or imported) was measured half a cell to the south-east (10–15 m on the benchmark grids). The fix concerns only the reading (`load_edited_rim_contour_from_geojson`); detection, automatic rims and formulas are unchanged.
 
 **The files in this folder reproduce the published values, computed with v0.5.2.** Their geometry has not been touched. They carry the property `"pixel_convention": "corner"`, which makes v0.6.0 read them as v0.5.2 did; earlier versions ignore it. In practice:
 
 - **Criterion-based rims** were written by the scripts at pixel corners (`rasterio.transform.xy(..., offset="ul")`), for the old reading: each vertex is measured exactly where the criterion found it. In a GIS they appear half a cell to the north-west.
-- **Karthala** (traced by the operator) and **Long Valley** (published map) are in true coordinates. With the property they reproduce the published values; without it they are measured where they are drawn. `benchmark/regression/run.sh` prints the difference.
+- **Karthala** (traced by the operator) and **Long Valley** (published map) are in true coordinates. With the property they reproduce the published values; without it they are measured where they are drawn. the volume changes by +0.50% at Karthala and by −0.06% at Long Valley (`benchmark/regression/`).
 
 Do not copy the property to other files.

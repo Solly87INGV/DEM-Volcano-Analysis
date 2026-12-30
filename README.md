@@ -138,7 +138,7 @@ Give the article and the version that you used, e.g. *MorphoVolc 2.0, version 0.
 
 > Solinas, M., Gentili, C., Musacchio, M., Silvestri, M., Buongiorno, M.F., Falcone, S., 2026. MorphoVolc: an open-source workflow for DEM-based morphometry and volume estimation of volcanic edifices. Applied Computing and Geosciences 31, 100399. https://doi.org/10.1016/j.acags.2026.100399
 
-The article describes the first version. Version 2.0 finds the rim and measures depth and volume in a different way, summarized above.
+The article describes the first version, whose code is release [v0.1.1](https://github.com/Solly87INGV/DEM-Volcano-Analysis/releases/tag/v0.1.1). Version 2.0 finds the rim and measures depth and volume in a different way, summarized above.
 
 ## License
 
