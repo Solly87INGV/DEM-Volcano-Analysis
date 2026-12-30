@@ -23,7 +23,7 @@ def main():
     if ring[0] != ring[-1]:
         ring.append(ring[0])
     feat = {"type": "Feature",
-            "properties": {"source": "edited", "editing_crs": "EPSG:4326",
+            "properties": {"pixel_convention": "corner", "source": "edited", "editing_crs": "EPSG:4326",
                            "origin": "Bailey 1989, USGS I-1933 via DDS-81 caldera.shp (caldera_bdy); NAD27 UTM11 -> WGS84 with EPSG 'NAD27 to WGS 84 (6)'"},
             "geometry": {"type": "Polygon", "coordinates": [ring]}}
     json.dump(feat, open(args.out, "w"))

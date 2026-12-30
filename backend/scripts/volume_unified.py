@@ -599,6 +599,14 @@ def load_edited_rim_contour_from_geojson(
     raw = json.loads(Path(rim_path).read_text(encoding="utf-8"))
     ring_lonlat = _feature_to_lonlat_ring(raw)
 
+    # Contours count cells from their centres (row 0 is the middle of the first
+    # row), map coordinates from the corner of the grid: half a cell between the
+    # two, as in _pixel_to_map_xy. Up to v0.5.3 it was not removed here, and a
+    # rim was measured half a cell to the south-east. The rims of
+    # benchmark/rims were written for that reading and say so in the file.
+    corner = (raw.get("properties") or {}).get("pixel_convention") == "corner"
+    shift = 0.0 if corner else 0.5
+
     if len(ring_lonlat) >= 2 and ring_lonlat[0] == ring_lonlat[-1]:
         ring_lonlat = ring_lonlat[:-1]
 
@@ -622,8 +630,8 @@ def load_edited_rim_contour_from_geojson(
     cols = []
     for x, y in zip(xs, ys):
         col, row = inv * (float(x), float(y))
-        rows.append(float(row))
-        cols.append(float(col))
+        rows.append(float(row) - shift)
+        cols.append(float(col) - shift)
 
     contour = np.column_stack([rows, cols]).astype(float)
 

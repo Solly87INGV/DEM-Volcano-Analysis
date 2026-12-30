@@ -30,14 +30,15 @@ Apart from Karthala, hand-drawn rims were used only to quantify the sensitivity 
 
 `scripts/` contains one script per criterion that regenerates these rims from the DEMs (all within one DEM pixel of the archived files); see `scripts/README.md`.
 
-## Pixel convention of the GeoJSON files (known issue of release v0.5.2)
+## Pixel convention of the GeoJSON files
 
-`volume_unified.py` v0.5.2 writes automatic rims (`caldera_rim_auto.geojson`, via `write_auto_rim_geojson` → `_pixel_to_map_xy`) with their vertices at pixel centres (column + 0.5, row + 0.5), whereas its loader (`load_edited_rim_contour_from_geojson`) converts coordinates with the inverse transform alone, i.e. as pixel corners. The two differ by half a pixel (10–15 m on the benchmark grids).
+**From v0.6.0 a rim is measured where its coordinates are.** Automatic rims, rims drawn in the app and rims from a GIS all follow this rule, and an automatic rim that is exported and imported again gives the values of its run.
 
-- **The files in this folder are archived unchanged, because they reproduce the published values.** The scripts write them at pixel corners (`rasterio.transform.xy(..., offset="ul")`), so the loader reads each vertex exactly where the criterion found it. In a GIS, the criterion-based rims therefore appear shifted by half a pixel to the north-west of the pixels selected by the criterion.
-- **Karthala** (operator-traced rim) is the file saved by the rim editor (`manual_vertex_draw`): its vertices are where the operator placed them, and importing it reproduces the values of run 01624dc3 exactly.
-- **Long Valley** (published rim, true geographic coordinates) is read half a pixel to the south-east; the effect on its values is negligible (*V*c −0.06%, *d*max/min −0.2%).
-- **Automatic rims re-imported** from their `caldera_rim_auto.geojson` are measured half a pixel to the south-east of the contour used in the run, and their depths can differ from the metrics by a few percent (e.g. Fentale, *d*max/min 342 m instead of 357 m). The values of the automatic cases come from the runs, not from re-imported files.
-- The paper figures (`paper/figures/common.py`) shift automatic rims back by half a pixel, so that the drawn rim is the measured contour.
+Up to v0.5.3 this was not the case: automatic rims were written correctly, but a rim read from a file (drawn or imported) was measured half a cell to the south-east (10–15 m on the benchmark grids). The fix concerns only the reading (`load_edited_rim_contour_from_geojson`); detection, automatic rims and formulas are unchanged.
 
-The engine is frozen; the fix (one convention for export and import) is planned for the next release, after a what-if analysis and a non-regression test on the 23 DEMs.
+**The files in this folder reproduce the published values, computed with v0.5.2.** Their geometry has not been touched. They carry the property `"pixel_convention": "corner"`, which makes v0.6.0 read them as v0.5.2 did; earlier versions ignore it. In practice:
+
+- **Criterion-based rims** were written by the scripts at pixel corners (`rasterio.transform.xy(..., offset="ul")`), for the old reading: each vertex is measured exactly where the criterion found it. In a GIS they appear half a cell to the north-west.
+- **Karthala** (traced by the operator) and **Long Valley** (published map) are in true coordinates. With the property they reproduce the published values; without it they are measured where they are drawn. `benchmark/regression/run.sh` prints the difference.
+
+Do not copy the property to other files.

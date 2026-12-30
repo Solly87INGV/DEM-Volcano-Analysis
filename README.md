@@ -6,7 +6,7 @@ It runs in the browser, on your own computer, from a single Docker container.
 
 ![MorphoVolc 2.0: the rim corrected by the user, with the values before and after](docs/images/compare.png)
 
-**This version: v0.6.0.** It brings the new interface and the new PDF report. The detection and measurement engine (`backend/scripts/volume_unified.py`) is that of v0.5.2 (commit `23e45d9`), changed only in the drawing of the relief and of the figures.
+**This version: v0.6.0.** It brings the new interface and the new PDF report. The detection and measurement engine (`backend/scripts/volume_unified.py`) detects and measures as in v0.5.2 (commit `23e45d9`). Two things changed in it: the drawing of the relief and of the figures, and the reading of a rim drawn or imported by the user, which up to v0.5.3 was measured half a cell to the south-east (see `benchmark/rims/README.md`).
 
 ---
 
@@ -27,7 +27,7 @@ Open `http://localhost:5000`. Uploaded DEMs and results are kept in `backend/upl
 3. **Correct it if needed.** *Move the points*, *Draw point by point*, *Trace freehand* or *Import a GeoJSON file*, then *Save and measure again*. The automatic rim is kept: the values are shown before and after, and *Restore the automatic rim* brings it back.
 4. **Take the results.** PDF report, values (CSV), run record (JSON) and rim (GeoJSON).
 
-An imported rim is one Polygon with a single closed ring, in longitude and latitude (EPSG:4326), inside the extent of the DEM. Its coordinates are used unchanged.
+An imported rim is one Polygon with a single closed ring, in longitude and latitude (EPSG:4326), inside the extent of the DEM. Its coordinates are used unchanged, and the rim is measured where they are.
 
 The address of a run, `http://localhost:5000/?run=<number>`, opens it again later.
 
@@ -71,7 +71,7 @@ The app also gives a first-order estimate of the whole volcano (base area, heigh
 
 ## Benchmark
 
-`benchmark/rims/` holds the reference rims of the benchmark calderas that are not closed automatically, with the scripts that regenerate them; its README lists the DEM and the volcano number of each case. The DEMs (Copernicus GLO-30, from OpenTopography) are not included.
+`benchmark/rims/` holds the reference rims of the benchmark calderas that are not closed automatically, with the scripts that regenerate them; its README lists the DEM and the volcano number of each case. `benchmark/regression/run.sh` checks that a new version gives the same values as an earlier one. The DEMs (Copernicus GLO-30, from OpenTopography) are not included.
 
 ## Reproducing the published values
 

@@ -244,6 +244,7 @@
     ]
   },
   "properties": {
+    "pixel_convention": "corner",
     "rim_edit_method": "manual_vertex_draw",
     "source": "edited",
     "editing_crs": "EPSG:4326",

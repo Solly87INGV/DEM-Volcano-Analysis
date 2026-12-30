@@ -136,6 +136,7 @@
     ]
   },
   "properties": {
+    "pixel_convention": "corner",
     "source": "edited",
     "editing_crs": "EPSG:4326",
     "origin": "MorphoVolc guide: Izu-Oshima summit caldera wall crest (scarp components slope>22 deg, crest within 2 px in / 6 px out along rays from r160 c150, 10 deg) W-NW-S; NW scarp followed to its NE end; open E side closed by straight segment between scarp ends"

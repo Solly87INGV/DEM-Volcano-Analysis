@@ -156,6 +156,7 @@
     ]
   },
   "properties": {
+    "pixel_convention": "corner",
     "source": "edited",
     "editing_crs": "EPSG:4326",
     "origin": "MorphoVolc guide: Mount Pagan summit crater rim = first crest (prominence 3 m) along 36 rays/10 deg from r190 c186; crater floor flat 481 m = GLO-30 void-fill, depth/volume not resolved"

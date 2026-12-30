@@ -31,16 +31,17 @@ def load_dem(path):
 def write_geojson(rc, meta, path, origin, extra=None):
     """Write a closed (row, col) polygon as a lon/lat GeoJSON Feature (EPSG:4326).
 
-    Same convention as the MorphoVolc editor/loader: pixel coordinates are mapped
-    with `offset="ul"`, so `load_edited_rim_contour_from_geojson` returns the same
-    (row, col) values.
+    Pixel coordinates are mapped with `offset="ul"`, as the loader of MorphoVolc
+    read them up to v0.5.3. The property `pixel_convention: corner` makes later
+    versions read them the same way, so that
+    `load_edited_rim_contour_from_geojson` returns the same (row, col) values.
     """
     rc = np.asarray(rc, float)[:, :2]
     xs, ys = xy(meta["transform"], rc[:, 0], rc[:, 1], offset="ul")
     lon, lat = warp.transform(meta["crs"], "EPSG:4326", list(xs), list(ys))
     ring = [[round(a, 7), round(b, 7)] for a, b in zip(lon, lat)]
     ring.append(ring[0])
-    props = {"source": "edited", "editing_crs": "EPSG:4326", "origin": origin}
+    props = {"pixel_convention": "corner", "source": "edited", "editing_crs": "EPSG:4326", "origin": origin}
     if extra:
         props.update(extra)
     feat = {"type": "Feature", "properties": props,

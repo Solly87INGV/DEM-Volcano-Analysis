@@ -1480,6 +1480,7 @@
     ]
   },
   "properties": {
+    "pixel_convention": "corner",
     "source": "edited",
     "editing_crs": "EPSG:4326",
     "origin": "Bailey 1989, USGS I-1933 via DDS-81 caldera.shp (caldera_bdy); NAD27 UTM11 -> WGS84 with EPSG 'NAD27 to WGS 84 (6)'"

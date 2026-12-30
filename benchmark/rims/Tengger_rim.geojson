@@ -260,6 +260,7 @@
     ]
   },
   "properties": {
+    "pixel_convention": "corner",
     "source": "edited",
     "editing_crs": "EPSG:4326",
     "origin": "MorphoVolc guide: Tengger (Sea of Sand) caldera wall crest = max elevation within 12 px outward of the main wall component (slope>28 deg, 2.5-6.5 km from r300 c340), 72 rays/5 deg; W side (az 230-275, no wall) closed by straight segment"

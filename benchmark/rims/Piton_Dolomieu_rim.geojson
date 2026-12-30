@@ -156,6 +156,7 @@
     ]
   },
   "properties": {
+    "pixel_convention": "corner",
     "source": "edited",
     "editing_crs": "EPSG:4326",
     "origin": "MorphoVolc guide: Dolomieu crater rim = top of crater wall (first point outward where along-ray slope <10 deg after wall >25 deg), 36 rays/10 deg from fill-sinks depression centroid r253.9 c206.9; az270 interpolated from neighbours (inner ledge)"

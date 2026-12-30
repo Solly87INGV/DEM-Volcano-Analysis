@@ -124,6 +124,7 @@
     ]
   },
   "properties": {
+    "pixel_convention": "corner",
     "source": "edited",
     "editing_crs": "EPSG:4326",
     "origin": "MorphoVolc guide: Chaiten caldera margin = outer edge of moat (first point beyond moat floor rising 60 m, 36 rays/10 deg from r100 c120 of dem_working), straight closures on N gap, East Breach Creek, Caldera Creek"
