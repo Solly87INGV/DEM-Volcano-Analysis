@@ -87,7 +87,8 @@ function Edifice({ edifice }) {
         <dl>
           <div><dt>Base area</dt><dd>{decimal(edifice.base_area_km2)} km²</dd></div>
           <div><dt>Height</dt><dd>{metres(edifice.height_m)} m</dd></div>
-          <div><dt>Volume above the base</dt><dd>{decimal(edifice.volume_km3)} km³</dd></div>
+          <div><dt>Volume, about</dt><dd>{decimal(edifice.volume_km3)} km³</dd></div>
+          <p className="small">A first-order estimate: a truncated cone between the base and the rim.</p>
         </dl>
       ) : (
         <p className="small">No closed base was found, so base area and volume of the volcano are not shown.</p>
@@ -301,7 +302,11 @@ export default function RunScreen({ runId }) {
             <Edifice edifice={summary.edifice} />
           </div>
           <div className="panel-end">
-            <a className={`button ${byUser || kept ? 'is-app' : 'is-plain'}`} href={`/api/report/${runId}`} target="_blank" rel="noreferrer">Open the PDF report</a>
+            {summary.needs_measuring ? (
+              <div className="small">Measure again to open the report.</div>
+            ) : (
+              <a className={`button ${byUser || kept ? 'is-app' : 'is-plain'}`} href={`/api/report/${runId}?v=${version}`} target="_blank" rel="noreferrer">Open the PDF report</a>
+            )}
             <div className="downloads">
               <a href={`/api/metrics/${runId}?format=csv`}>Values<br />CSV</a>
               <a href={`/api/metrics/${runId}?format=json`}>Run record<br />JSON</a>

@@ -3,6 +3,14 @@ import { metres } from '../format';
 
 const W = 340;
 
+// Height of the ground, in the drawing, between two points of the section.
+function groundAt(ground, x) {
+  const i = ground.findIndex((p) => p[0] >= x);
+  if (i <= 0) return ground[i === 0 ? 0 : ground.length - 1][1];
+  const [[x0, y0], [x1, y1]] = [ground[i - 1], ground[i]];
+  return y0 + ((x - x0) * (y1 - y0)) / (x1 - x0);
+}
+
 // West-east section through the rim in use: ground, rim, and the cavity
 // between the rim elevation and the ground.
 export default function Section({ section, values, byUser }) {
@@ -11,8 +19,7 @@ export default function Section({ section, values, byUser }) {
   const known = z.filter((v) => v !== null);
   if (known.length < 2) return null;
 
-  const cell = d[1] - d[0];
-  const length = d[d.length - 1] + cell / 2;
+  const length = d[d.length - 1] - d[0];
   const top = Math.max(...known, values.rim_elevation_m || -Infinity);
   const bottom = Math.min(...known, values.floor_elevation_m ?? Infinity);
   const relief = Math.max(top - bottom, 1);
@@ -20,7 +27,7 @@ export default function Section({ section, values, byUser }) {
   const natural = (relief * 1.25) / perUnit;
   const height = natural >= 55 && natural <= 130 ? natural : 100;
   const enlarged = (length / W) / ((relief * 1.25) / height);
-  const x = (m) => m / perUnit;
+  const x = (m) => (m - d[0]) / perUnit;
   const y = (v) => height * 0.08 + ((top - v) / (relief * 1.25)) * height;
 
   const ground = d.map((m, i) => [x(m), z[i] === null ? null : y(z[i])]).filter((p) => p[1] !== null);
@@ -46,8 +53,8 @@ export default function Section({ section, values, byUser }) {
       <svg viewBox={`0 0 ${W} ${height.toFixed(0)}`} role="img" aria-label={note} className="section">
         <path d={`M${ground[0][0].toFixed(1)} ${height} L${line} L${ground[ground.length - 1][0].toFixed(1)} ${height} Z`} fill="#D3D8DC" />
         {measured && pairs.map(([a, b]) => {
-          const inside = ground.filter((p) => p[0] >= a && p[0] <= b);
-          const cavity = inside.map((p) => `${p[0].toFixed(1)} ${Math.max(p[1], zr).toFixed(1)}`).join(' L');
+          const inside = ground.filter((p) => p[0] > a && p[0] < b);
+          const cavity = [[a, groundAt(ground, a)], ...inside, [b, groundAt(ground, b)]].map((p) => `${p[0].toFixed(1)} ${Math.max(p[1], zr).toFixed(1)}`).join(' L');
           return (
             <g key={a}>
               <path d={`M${a.toFixed(1)} ${zr.toFixed(1)} L${cavity} L${b.toFixed(1)} ${zr.toFixed(1)} Z`} fill={byUser ? '#F6C7A6' : '#B3DCF4'} />

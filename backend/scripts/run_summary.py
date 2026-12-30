@@ -125,7 +125,7 @@ def why_filling_failed(d, shield):
     limits = d.get("thresholds") or {}
     fixed = {
         "seed_not_inside_any_depression": "The GVP location lies in no closed depression.",
-        "no_gvp_seed": "It needs the GVP location, and no volcano was given.",
+        "no_gvp_seed": "It needs the GVP location, which was not available.",
         "seed_out_of_bounds": "The GVP location falls outside the DEM.",
         "no_filled_depression": "The DEM contains no closed depression.",
         "no_component_above_min_size": "The DEM contains no closed depression large enough.",

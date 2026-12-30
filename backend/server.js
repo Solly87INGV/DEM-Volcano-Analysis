@@ -1049,123 +1049,45 @@ app.delete('/api/rim/:processId', (req, res) => {
 });
 // ---------------------------
 // PDF Report endpoint
-// GET /api/report/:processId?moduleKey=...
+// GET /api/report/:processId
+// Built at every request (about a second), so that it always shows the last
+// measurement.
 // ---------------------------
 app.get('/api/report/:processId', (req, res) => {
-  const t0 = performance.now();
-
   const { processId } = req.params;
-  const moduleKey = req.query.moduleKey ? String(req.query.moduleKey) : '';
-
-  if (!processId) return res.status(400).json({ error: 'Missing processId' });
-
-  const procDir = path.join(outputsDir, processId);
-  const safeModuleKey = (moduleKey || 'unified').replace(/[^a-zA-Z0-9_-]/g, '');
-
-  const pickLatestReportPdf = () => {
-    try {
-      if (!fs.existsSync(procDir)) return null;
-      const files = fs.readdirSync(procDir);
-      const candidates = files
-        .filter((f) => f.toLowerCase().endsWith('.pdf'))
-        .map((f) => ({ f, p: path.join(procDir, f) }))
-        .filter((x) => fs.existsSync(x.p));
-
-      if (moduleKey) {
-        const pref = `report_${safeModuleKey}_`.toLowerCase();
-        const mod = candidates
-          .filter((x) => x.f.toLowerCase().startsWith(pref))
-          .sort((a, b) => fs.statSync(b.p).mtimeMs - fs.statSync(a.p).mtimeMs);
-        if (mod.length) return mod[0].p;
-      }
-
-      candidates.sort((a, b) => fs.statSync(b.p).mtimeMs - fs.statSync(a.p).mtimeMs);
-      return candidates.length ? candidates[0].p : null;
-    } catch (e) {
-      console.warn('[WARN] Could not scan report PDFs:', e);
-      return null;
-    }
-  };
-
-  let pdfPath = pickLatestReportPdf();
-  if (pdfPath && fs.existsSync(pdfPath)) {
-    // (2026-11-04) Il PDF si generava solo la prima volta: dopo un Recalculate
-    // (es. rim editato) veniva servito il PDF vecchio. Se volume_results.json
-    // e' piu' recente del PDF, il PDF e' obsoleto -> si rigenera sotto.
-    let pdfStale = false;
-    try {
-      const vrPath = path.join(procDir, 'volume_results.json');
-      if (fs.existsSync(vrPath) && fs.statSync(vrPath).mtimeMs > fs.statSync(pdfPath).mtimeMs) {
-        pdfStale = true;
-      }
-    } catch {
-      pdfStale = false;
-    }
-    if (!pdfStale) {
-      res.setHeader('Content-Type', 'application/pdf');
-      return res.sendFile(pdfPath);
-    }
-    console.log(`[INFO][SERVER] report older than volume_results.json -> rebuilding (pid=${processId})`);
+  if (!processId || !isSafeProcessId(processId)) {
+    return res.status(400).type('text').send('Invalid run number.');
+  }
+  const procDir = getProcessDir(processId);
+  if (!fs.existsSync(procDir)) {
+    return res.status(404).type('text').send('This run does not exist on this computer.');
   }
 
-  const reportScriptPath = path.join(__dirname, 'scripts', 'build_pdf_report.py');
-  if (!fs.existsSync(reportScriptPath)) {
-    return res.status(500).json({
-      error: 'Report builder script not found',
-      expectedPath: reportScriptPath,
-      processId,
-    });
-  }
-
-  fs.mkdirSync(procDir, { recursive: true });
-  console.log(`[INFO][SERVER] report missing -> building (pid=${processId}, moduleKey=${moduleKey || 'N/A'})`);
-
-  const args = moduleKey ? [reportScriptPath, processId, moduleKey] : [reportScriptPath, processId];
-  const child = spawnPython({ processId, args });
-
-  let stderrData = '';
-  let stdoutData = '';
-
-  child.stdout.on('data', (d) => {
-    const s = d.toString();
-    stdoutData += s;
-    s.split(/\r?\n/).forEach((line) => {
-      if (line.trim()) console.log(`[PY PDF ${processId}] ${line.trim()}`);
-    });
+  const t0 = performance.now();
+  const child = spawnPython({
+    processId,
+    args: [path.join(__dirname, 'scripts', 'build_pdf_report.py'), processId],
   });
-
-  child.stderr.on('data', (d) => {
-    const s = d.toString();
-    stderrData += s;
-    s.split(/\r?\n/).forEach((line) => {
-      if (line.trim()) console.error(`[PY PDF ${processId} ERR] ${line.trim()}`);
-    });
-  });
-
+  let message = '';
+  child.stderr.on('data', (d) => { message += d.toString(); });
+  child.stdout.resume();
+  child.on('error', (e) => { message += e.message; });
   child.on('close', (code) => {
-    const dt = (performance.now() - t0).toFixed(1);
-    console.log(`[TIMING][SERVER] /api/report build finished in ${dt} ms (pid=${processId}, code=${code})`);
-
-    if (code !== 0) {
-      return res.status(500).json({
-        error: 'Failed to build report',
-        processId,
-        code,
-        stderr: String(stderrData || '').trim().slice(0, 4000) || null,
-        stdout: String(stdoutData || '').trim().slice(0, 2000) || null,
-      });
+    console.log(`[TIMING][SERVER] report built in ${(performance.now() - t0).toFixed(0)} ms (pid=${processId}, code=${code})`);
+    if (code === 3) return res.status(409).type('text').send(message.trim());
+    const pdfPath = path.join(procDir, 'report.pdf');
+    if (code !== 0 || !fs.existsSync(pdfPath)) {
+      console.error(`[REPORT ${processId}] ${message.trim()}`);
+      return res.status(500).type('text').send('The report could not be built. The reason is in the log of the application.');
     }
-
-    pdfPath = pickLatestReportPdf();
-    if (!pdfPath || !fs.existsSync(pdfPath)) {
-      return res.status(500).json({
-        error: 'Report build completed but PDF is missing',
-        processId,
-        expectedPdfPath: pdfPath,
-      });
-    }
-
+    let name = processId;
+    try {
+      name = JSON.parse(fs.readFileSync(path.join(procDir, 'meta.json'), 'utf-8')).original_file_name || name;
+    } catch { /* the run number is used */ }
+    name = String(name).replace(/\.(tiff?|dem)$/i, '').replace(/[^A-Za-z0-9_-]+/g, '_');
     res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="MorphoVolc_${name}.pdf"`);
+    res.setHeader('Cache-Control', 'no-store');
     return res.sendFile(pdfPath);
   });
 });
