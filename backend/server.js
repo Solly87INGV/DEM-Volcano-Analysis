@@ -286,6 +286,20 @@ function patchVolumeResultsFile(procDir, moduleKey, baseProfile, rimSource = nul
   }
 }
 
+// A recalculation on the user's rim overwrites the metrics: the result of the
+// automatic rim is kept aside, so that the two can be compared (v0.6.0).
+// The name must not start with "metrics_", see pickMetricsPath below.
+const AUTO_RESULT_FILE = 'auto_result.json';
+
+function keepAutomaticResult(procDir) {
+  try {
+    const metricsPath = pickMetricsPath(procDir, 'json');
+    if (metricsPath) fs.copyFileSync(metricsPath, path.join(procDir, AUTO_RESULT_FILE));
+  } catch (e) {
+    console.warn('[WARN] Could not keep the automatic result:', e);
+  }
+}
+
 // metrics picker (unified). I file ora si chiamano metrics_<stem>.json/csv
 // (naming col nome del vulcano, richiesta 2026-08-22). Si cerca prima il
 // nome canonico legacy (metrics.json/csv) per retrocompatibilita' con run
@@ -425,6 +439,61 @@ function extractSinglePolygonFeature(payload) {
 }
 
 // ---------------------------
+// Status of step 1 and readable failures (v0.6.0)
+// ---------------------------
+function setStep1Status(processId, status, error = '') {
+  processingStatus[processId] = error ? { status, error } : { status };
+  writeProcessMeta(getProcessDir(processId), { step1_status: status, step1_error: error });
+}
+
+// After a restart of the server the status is no longer in memory: it is read
+// from the folder of the run. A run cut short by the restart counts as failed.
+function step1StatusFromDisk(processId) {
+  if (!isSafeProcessId(processId)) return null;
+  const procDir = getProcessDir(processId);
+  if (!fs.existsSync(procDir)) return null;
+  let meta = {};
+  try {
+    meta = JSON.parse(fs.readFileSync(path.join(procDir, 'meta.json'), 'utf-8'));
+  } catch {
+    // runs without meta.json: only the files tell
+  }
+  if (meta.step1_status === 'failed') {
+    return { status: 'failed', error: meta.step1_error || 'The elevation model could not be processed.' };
+  }
+  const done =
+    meta.step1_status === 'completed' ||
+    (fs.existsSync(path.join(procDir, 'dem_working.tif')) &&
+      fs.existsSync(path.join(procDir, 'analysis_images.json')));
+  if (done) return { status: 'completed' };
+  return { status: 'failed', error: 'The server stopped while this run was in progress. Start it again.' };
+}
+
+// Python reports failures in technical terms: the known ones are put in plain
+// words, the full output stays in the server log.
+function explainFailure(output, general) {
+  const known = [
+    [/CRS assente|has no CRS|CRS is missing|CRS non parsabile/i,
+      'The elevation model has no valid coordinate system. Assign one in a GIS and upload it again.'],
+    [/not recognized as (being in )?a supported file format|RasterioIOError|not a TIFF/i,
+      'The file could not be read as a GeoTIFF elevation model.'],
+    [/completely outside DEM extent/i,
+      'The rim lies completely outside the elevation model.'],
+    [/no valid (DEM )?pixels|No valid DEM values/i,
+      'There are no valid elevations in the area to measure.'],
+    [/No base contours found/i,
+      'No outline of the volcano was found in this elevation model. Try a tile centered on the volcano.'],
+    [/ROI too small/i,
+      'The volcano covers too few cells of this elevation model. Use a finer model or a tile centered on it.'],
+    [/MemoryError|Unable to allocate|Killed/i,
+      'The elevation model is too large for the memory of the server. Use a smaller tile.'],
+  ];
+  const text = String(output || '');
+  const hit = known.find(([re]) => re.test(text));
+  return hit ? hit[1] : general;
+}
+
+// ---------------------------
 // Healthcheck
 // ---------------------------
 app.get('/health', (req, res) => res.json({ ok: true }));
@@ -437,8 +506,8 @@ app.post('/process', upload.single('demFile'), (req, res) => {
   const file = req.file;
 
   if (!file) {
-    console.error('[ERROR] Nessun file caricato.');
-    return res.status(400).json({ error: 'Nessun file caricato.' });
+    console.error('[ERROR] No file received.');
+    return res.status(400).json({ error: 'No file received. Choose a GeoTIFF elevation model.' });
   }
 
   const scriptPath = path.join(__dirname, 'scripts', 'complete_dem_analysis.py');
@@ -500,20 +569,33 @@ app.post('/process', upload.single('demFile'), (req, res) => {
     },
   });
 
+  let output = ''; // last part of what Python printed, to explain a failure
+
   child.stdout.on('data', (d) => {
+    output = (output + d).slice(-8000);
     const line = d.toString().trim();
     if (line) console.log(`[PY ${processId}] ${line}`);
   });
 
   child.stderr.on('data', (d) => {
+    output = (output + d).slice(-8000);
     const line = d.toString().trim();
     if (line) console.error(`[PY ${processId} ERR] ${line}`);
   });
 
-  child.on('close', (code) => {
+  child.on('error', (e) => {
+    console.error(`[PY ${processId}] could not start: ${e.message}`);
+    setStep1Status(processId, 'failed', 'The analysis could not start on the server.');
+  });
+
+  child.on('close', (code, signal) => {
     const dt = (performance.now() - t0).toFixed(1);
+    if (signal === 'SIGKILL') output += '\nKilled'; // out of memory, as a rule
     console.log(`[PY ${processId}] exited with code ${code} (server elapsed ${dt} ms)`);
-    if (code !== 0 && processingStatus[processId]) processingStatus[processId].status = 'failed';
+    if (processingStatus[processId]?.status === 'failed') return;
+    // The exit code decides: the callback from Python may be lost.
+    if (code === 0) setStep1Status(processId, 'completed');
+    else setStep1Status(processId, 'failed', explainFailure(output, 'The elevation model could not be processed.'));
   });
 
   return res.json({ message: 'Processing started', processId });
@@ -522,8 +604,8 @@ app.post('/process', upload.single('demFile'), (req, res) => {
 // Status
 app.get('/processStatus/:processId', (req, res) => {
   const { processId } = req.params;
-  const statusInfo = processingStatus[processId];
-  if (statusInfo) return res.json({ status: statusInfo.status });
+  const statusInfo = processingStatus[processId] || step1StatusFromDisk(processId);
+  if (statusInfo) return res.json(statusInfo);
   res.status(404).json({ error: 'Process ID not found' });
 });
 
@@ -531,7 +613,7 @@ app.get('/processStatus/:processId', (req, res) => {
 app.post('/processComplete/:processId', (req, res) => {
   const { processId } = req.params;
   if (processingStatus[processId]) {
-    processingStatus[processId].status = 'completed';
+    processingStatus[processId] = { status: 'completed' };
     console.log(`[INFO] process ${processId} marked as completed by Python callback`);
     return res.json({ message: 'Process status updated to completed' });
   }
@@ -697,20 +779,32 @@ app.post('/calculateVolume', upload.single('demFile'), (req, res) => {
     });
   });
 
+  let errorData = '';
+
   child.stderr.on('data', (d) => {
     const s = d.toString();
+    errorData = (errorData + s).slice(-8000);
     s.split(/\r?\n/).forEach((line) => {
       if (line.trim()) console.error(`[PY VOL ${processId} ERR] ${line.trim()}`);
     });
   });
 
-  child.on('close', (code) => {
+  child.on('error', (e) => {
+    errorData += `\n${e.message}`;
+  });
+
+  child.on('close', (code, signal) => {
     const dt = (performance.now() - t0).toFixed(1);
+    if (signal === 'SIGKILL') errorData += '\nKilled'; // out of memory, as a rule
     console.log(`[TIMING][SERVER] /calculateVolume finished in ${dt} ms (code=${code})`);
 
     if (code !== 0) {
-      return res.status(500).json({ error: 'Error calculating volume' });
+      return res.status(500).json({
+        error: explainFailure(errorData, 'The measurement failed. The server log has the details.'),
+      });
     }
+
+    if (rimSource === 'auto') keepAutomaticResult(procDir);
 
     patchVolumeResultsFile(procDir, moduleKey, baseProfileEffective, rimSource, rimFile);
 
@@ -778,6 +872,52 @@ app.get('/api/metrics/:processId', (req, res) => {
   if (format === 'csv') res.setHeader('Content-Type', 'text/csv; charset=utf-8');
 
   return res.sendFile(metricsPath);
+});
+
+// ---------------------------
+// Summary of a run for the interface: values before and after the correction,
+// detectors tried, origin of the rim, west-east section (v0.6.0)
+// GET /api/summary/:processId
+// ---------------------------
+app.get('/api/summary/:processId', (req, res) => {
+  const { processId } = req.params;
+  if (!isSafeProcessId(processId)) return res.status(400).json({ error: 'Invalid processId' });
+
+  const procDir = getProcessDir(processId);
+  if (!pickMetricsPath(procDir, 'json')) {
+    return res.status(404).json({ error: 'This run has no results yet.', processId });
+  }
+
+  const child = spawnPython({
+    processId,
+    args: [path.join(__dirname, 'scripts', 'run_summary.py'), procDir],
+  });
+  const out = [];
+  let err = '';
+  let answered = false;
+  const fail = (detail) => {
+    if (answered) return;
+    answered = true;
+    console.error(`[SUMMARY ${processId}] ${detail}`);
+    res.status(500).json({ error: 'The summary of this run could not be prepared.', processId });
+  };
+  child.stdout.on('data', (d) => out.push(d));
+  child.stderr.on('data', (d) => { err += d; });
+  child.on('error', (e) => fail(e.message));
+  child.on('close', (code) => {
+    if (code !== 0) return fail(err.trim().slice(-2000));
+    if (answered) return undefined;
+    let summary;
+    try {
+      summary = JSON.parse(Buffer.concat(out).toString('utf-8'));
+    } catch (e) {
+      return fail(e.message);
+    }
+    answered = true;
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json(summary);
+  });
+  return undefined;
 });
 
 // ---------------------------

@@ -104,9 +104,9 @@ const UploadForm = ({
           return;
         }
 
-        if (st === "error") {
+        if (st === "failed") {
           stop();
-          setUploadMessage("Error during processing.");
+          setUploadMessage(response.data.error || "The elevation model could not be processed.");
           setIsProcessing(false);
           return;
         }
