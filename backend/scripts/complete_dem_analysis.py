@@ -1509,7 +1509,7 @@ def main():
         ]
         print("[DEBUG] Analysis triplets prepared.")
         titles = [
-            "DEM", "Shaded Relief", "Hillshade",
+            "DEM", "Gradient Magnitude", "Hillshade",
             "DEM", "Slope", None,
             "DEM", "Roughness", "Convexity",
             "Aspect", "Amplified and Smoothed Curvature", "Logarithmic Amplified Gaussian Curvature"
@@ -1528,7 +1528,7 @@ def main():
         ]
         descriptions = [
             "Represents terrain elevation in meters above sea level.",
-            "Simulates light and shadow effects on the terrain.",
+            "Steepness of the terrain, amplified: light where the ground is steep.",
             "Relative terrain illumination (Sun Alt 45°, Az 315°).",
             "Represents terrain elevation in meters above sea level.",
             "Slope in degrees.",

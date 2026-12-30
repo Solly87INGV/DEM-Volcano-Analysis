@@ -1,214 +1,145 @@
-# DEM-Volcano-Analysis (MorphoVolc 2.0)
+# MorphoVolc 2.0
 
-MorphoVolc is an open-source, web-native platform for volcanic edifice morphometry and volumetric estimation from Digital Elevation Models (DEMs). Version 2.0 measures the volcanic edifice and its summit caldera or crater: base contour, caldera rim, rim-to-floor depth and caldera volume, with the detection method chosen from the volcano type of the Smithsonian Global Volcanism Program (GVP).
+MorphoVolc measures the **area, depth and volume of a caldera or summit crater** on a digital elevation model (DEM). It proposes a rim, shows it on the relief and tells why it chose it; the user keeps the rim or corrects it, and the measurement is repeated with the same definitions.
 
-The system is composed of:
-- **Frontend**: React web UI (upload, progress tracking, results, rim editor, export)
-- **Backend**: Node/Express orchestration service (REST API, file upload, process management)
-- **Python pipeline** (headless), in two steps:
-  1. `complete_dem_analysis.py` — DEM standardisation (geographic DEMs are reprojected to the local UTM zone as `dem_working.tif`) and DEM derivative images;
-  2. `volume_unified.py` — the measurement engine: base contour, caldera rim, depths and volumes.
+It runs in the browser, on your own computer, from a single Docker container.
 
-It follows a **stateless, file-based** workflow: each run is identified by a `processId` and all artifacts are written to disk under a dedicated output folder.
+![MorphoVolc 2.0: the rim corrected by the user, with the values before and after](docs/images/compare.png)
 
-**Current release: v0.5.3.** The measurement engine (`backend/scripts/volume_unified.py`) is unchanged since v0.5.2 (commit `23e45d9`); v0.5.3 adds the GeoJSON rim import to the rim editor.
-
----
-
-## Repository structure
-
-- `frontend/` — React UI (Create React App)
-- `backend/` — Node/Express server (`server.js`)
-  - `backend/uploads/` — uploaded DEMs (created automatically, not versioned)
-  - `backend/outputs/` — per-run outputs (created automatically, not versioned)
-  - `backend/scripts/` — Python scripts invoked by the backend (`backend/scripts/legacy/` holds the MorphoVolc 1.x volume scripts, not used by 2.0)
-  - `backend/data/gvp_holocene.json` — frozen GVP snapshot (Volcanoes of the World 5.3.6, Holocene list)
-- `benchmark/rims/` — reference rims of the benchmark calderas that are not detected automatically (GeoJSON), with the scripts that regenerate them
-- `benchmark/import_test_v0.5.3/` — acceptance test of the GeoJSON rim import
-- `paper/figures/` — scripts of the paper figures
-- `docs/` — design notes
-- `Dockerfile`, `docker-compose.yml` — single-container deployment
-
----
-
-## Validated runtime versions
-
-The benchmark and paper results were computed in the Docker container:
-- Node: **20** (`node:20-bookworm` image)
-- Python: **3.11.2** (Debian bookworm)
-- Python packages: exact versions in `backend/requirements-v0.5.2-frozen.txt` (`pip freeze` of the container used for v0.5.2)
-
-The Dockerfile installs `backend/requirements.txt` (minimum versions), so a new build may install newer libraries than the frozen ones. For an exact reproduction of the v0.5.2 environment, install `backend/requirements-v0.5.2-frozen.txt`. Running outside Docker is possible, but results to be compared with the published values should come from the container.
-
----
-
-## Python dependencies
-
-The Docker image installs `backend/requirements.txt` (minimum versions):
-
-```bash
-pip install -r backend/requirements.txt
-```
-Core stack:
-- `rasterio >= 1.2`
-- `numpy >= 1.21`
-- `scikit-image >= 0.18`
-- `matplotlib >= 3.4`
-- `PyQt5 >= 5.15`
-- `reportlab >= 3.6`
-- `pyproj >= 3.6`
-
-To reproduce the v0.5.2 environment exactly, install `backend/requirements-v0.5.2-frozen.txt` instead.
-
-> Windows note: `rasterio` may require conda-forge or prebuilt wheels (GDAL/PROJ).
-
----
-
-## Backend API
-
-Backend runs on `http://localhost:5000`  
-Static outputs are served at `http://localhost:5000/outputs`
-
-### Start DEM processing (step 1)
-**POST** `/process`
-
-`multipart/form-data` fields:
-- `demFile` (file): input DEM (GeoTIFF `.tif`)
-- `originalFileName` (text): optional base filename
-- `vnum` (text): optional GVP volcano number. Strongly recommended: it selects the presets from the GVP volcano type and provides the centre seed used by the rim detection. It is stored in `meta.json` and reused by step 2.
-
-Returns:
-- `{ "message": "Processing started", "processId": "<uuid>" }`
-
-### Poll processing status
-**GET** `/processStatus/<processId>`
-
-Returns:
-- `{ "status": "processing" }` or `{ "status": "completed" }`
-
-### Mark completion (Python callback)
-**POST** `/processComplete/<processId>`
-
-### Health check
-**GET** `/health`
-
----
-
-## Volume estimation (step 2)
-
-**POST** `/calculateVolume`
-
-`multipart/form-data` fields:
-- `processId` (text): run of step 1
-- `demFile` (file): optional when the run already has `dem_working.tif` (e.g. **Recalculate** after editing the rim)
-- `originalFileName` (text): optional; when no file is attached the name is read from `meta.json`
-- `baseProfile` (text): optional base preset (default from the GVP mapping)
-
-Runs `backend/scripts/volume_unified.py`. If the run contains `caldera_rim_edited.geojson`, that polygon is used as the caldera rim instead of the automatic one (`rim_source: edited`).
-
-### Results and report
-- **GET** `/api/metrics/<processId>?format=json|csv` — metrics file of the run
-- **GET** `/api/report/<processId>` — PDF report (regenerated when the results are newer than the PDF)
-
-### Caldera rim
-- **GET** `/api/rim/<processId>` — current rim (edited if present, otherwise automatic) as GeoJSON
-- **POST** `/api/rim/<processId>` — save an edited rim (GeoJSON Feature, or FeatureCollection with one Feature, with a single Polygon)
-- **DELETE** `/api/rim/<processId>` — remove the edited rim (back to the automatic one)
-
-Rim coordinates are lon/lat (EPSG:4326, `[lon, lat]` order); the engine reprojects them to the CRS of `dem_working.tif`.
-
-### GVP lookup
-- **GET** `/api/gvp/status`
-- **GET** `/api/gvp/search?q=<name>&limit=<n>`
-- **GET** `/api/gvp/<vnum>`
-
----
-
-## Rim editor
-
-From the results panel, **Open and Edit Rim** shows the rim on a hillshade of the DEM. The rim can be edited vertex by vertex, redrawn (vertex by vertex or freehand), reset to the automatic one, or imported from a file with **Import GeoJSON** (v0.5.3). After saving or importing, press **Recalculate** to update the results.
-
-The imported file must contain one Polygon with a single closed ring in lon/lat (EPSG:4326), with all vertices inside the DEM extent of the run (the format of the files in `benchmark/rims/`). The polygon is saved unchanged; the file name and import method are recorded in the GeoJSON `properties`. A confirmation is asked before replacing an existing edited rim.
-
----
-
-## Output layout
-
-All run artifacts are stored under:
-- `backend/outputs/<processId>/`
-
-Main files:
-- `meta.json` — original file name, GVP volcano number and type
-- `dem_working.tif`, `dem_working_metadata.json` — standardised DEM of step 1
-- `metrics_<DEM name>.json` / `.csv` — measurements (areas, depths, volumes, method used, quality flags)
-- `volume_results.json` — summary shown in the UI
-- `final_doublet_base_vs_caldera_<DEM name>.png` — base contour and caldera rim on the DEM
-- `caldera_rim_auto.geojson`, `caldera_rim_edited.geojson` — automatic and edited rim
-- `dem_preview.png`, `dem_preview.json` — hillshade and extent used by the rim editor
-- PDF report (created by `/api/report`)
-
----
-
-## Headless execution (recommended)
-
-For server/container environments:
-- `MPLBACKEND=Agg`
-- `QT_QPA_PLATFORM=offscreen`
-- `OPENBLAS_NUM_THREADS=1`
+**This version: v0.6.0.** It brings the new interface and the new PDF report. The detection and measurement engine (`backend/scripts/volume_unified.py`) is that of v0.5.2 (commit `23e45d9`), changed only in the drawing of the relief and of the figures.
 
 ---
 
 ## Quick start
 
-### Docker (recommended)
 ```bash
-docker compose build
-docker compose up
+git clone --branch v0.6.0 https://github.com/Solly87INGV/DEM-Volcano-Analysis.git
+cd DEM-Volcano-Analysis
+docker compose up -d --build
 ```
-Open `http://localhost:5000`. `backend/uploads/` and `backend/outputs/` are mounted from the host. After a code change, rebuild with `docker compose build --no-cache`: the scripts are copied into the image.
 
-### Development (without Docker)
+Open `http://localhost:5000`. Uploaded DEMs and results are kept in `backend/uploads/` and `backend/outputs/`. After changing the code, run the last command again.
 
-#### 1) Backend (Node/Express)
-```bash
-cd backend
-npm install
-npm start
-```
-Backend will be available at `http://localhost:5000`.
+## How to use it
 
-#### 2) Python interpreter path
-The backend reads the Python interpreter from the `PYTHON_BIN` environment variable (or `.env`). Other variables: `PORT`, `UPLOADS_DIR`, `OUTPUTS_DIR`, `FRONTEND_BUILD_DIR`.
+1. **Choose the DEM and the volcano.** The DEM is a GeoTIFF with a coordinate system; as a guide, a tile about twice as wide as the caldera and centred on it. Search the volcano by name or by its number in the Global Volcanism Program (GVP) list. The number is optional but strongly recommended: the volcano type selects the detectors, the location tells them where to look.
+2. **Check the rim.** The left panel lists the detectors that were tried, with what was accepted or rejected and why. A warning appears when the rim does not enclose a measurable depression.
+3. **Correct it if needed.** *Move the points*, *Draw point by point*, *Trace freehand* or *Import a GeoJSON file*, then *Save and measure again*. The automatic rim is kept: the values are shown before and after, and *Restore the automatic rim* brings it back.
+4. **Take the results.** PDF report, values (CSV), run record (JSON) and rim (GeoJSON).
 
-#### 3) Frontend (React)
-```bash
-cd frontend
-npm install
-npm start
-```
-Frontend default URL: `http://localhost:3000` (requests are proxied to `http://localhost:5000`).
+An imported rim is one Polygon with a single closed ring, in longitude and latitude (EPSG:4326), inside the extent of the DEM. Its coordinates are used unchanged.
+
+The address of a run, `http://localhost:5000/?run=<number>`, opens it again later.
 
 ---
 
-## Known limitations
+## What it does
 
-- Uploaded DEMs are saved in `backend/uploads/` under their original name: do not upload a file that is already in that folder (it would be overwritten while being read). Keep the reference DEMs in a subfolder, e.g. `backend/uploads/benchmark/`.
-- The DEM-extent check of the rim import uses the lon/lat envelope of the run DEM, which is larger than the area with valid data.
+**Three rim detectors**, tried in an order that depends on the GVP type and on tests read from the DEM:
+
+| Detector | How it works | Used for |
+|---|---|---|
+| Slope-based | the steepest cells near the summit, joined into one region | shields, small cones, domes and maars |
+| Elevation contour | the contour at 80% of the highest elevation, closest to the GVP location; an adaptive version (80–96%) is the last resort on shields | stratovolcanoes, calderas and all other types |
+| Depression filling | the filled depression that contains the GVP location, if it passes tests on depth, area and shape | when the first detector is not enough |
+
+**One set of definitions**, for every rim, automatic or supplied by the user:
+
+| Value | Definition |
+|---|---|
+| Rim elevation | 90th percentile of the elevations in a ring three cells wide, just outside the rim |
+| Floor elevation | 5th percentile of the elevations inside the rim |
+| Depth | rim elevation minus floor elevation |
+| Maximum depth | highest cell of the ring minus lowest cell inside the rim |
+| Caldera volume | space between the ground and the horizontal plane at the rim elevation, inside the rim |
+| Volume to the outlet | volume of the filled depression up to its lowest outlet, when available |
+
+The app also gives a first-order estimate of the whole volcano (base area, height, volume as a truncated cone), when a closed base is found in the DEM.
+
+**The method is deterministic**: in the same software environment, the same DEM, volcano number and rim give the same values. There is no trained or random component.
+
+## Limits
+
+- The rim is an interpretation and weighs on the volume more than on the area. Only the user can tell whether it is the right one.
+- The volume is the present cavity. It is not a collapse or erupted volume, and it leaves out what fills the caldera.
+- Rules and thresholds were developed on 23 volcanoes, on grids of 20–31 m. Automatic detection is untested on other volcanoes and resolutions.
+- Open calderas, calderas filled by cones or domes and small craters often have no valid automatic rim: the user supplies it.
+- Uploaded DEMs are saved in `backend/uploads/` under their own name. Do not upload a file taken from that folder: it would be overwritten while it is being read. Keep reference DEMs in a subfolder, e.g. `backend/uploads/benchmark/`.
+- The extent check of an imported rim uses the longitude and latitude limits of the DEM, slightly larger than the area with valid data.
 
 ---
 
-## Example data
+## Benchmark
 
-The benchmark DEMs (Copernicus GLO-30 via OpenTopography) are not versioned. `benchmark/rims/README.md` lists, for each non-automatic benchmark caldera, the DEM, the GVP volcano number and the reference rim.
+`benchmark/rims/` holds the reference rims of the benchmark calderas that are not closed automatically, with the scripts that regenerate them; its README lists the DEM and the volcano number of each case. The DEMs (Copernicus GLO-30, from OpenTopography) are not included.
+
+## Reproducing the published values
+
+The benchmark was computed in the Docker container of v0.5.2: Node 20, Python 3.11.2, and the packages listed in `backend/requirements-v0.5.2-frozen.txt`. The Dockerfile installs `backend/requirements.txt` (minimum versions), so a new image may contain newer libraries; for the exact environment install the frozen list instead.
 
 ---
+
+## Repository
+
+- `frontend/`: interface (React, Leaflet)
+- `backend/server.js`: server (Node/Express)
+- `backend/scripts/`
+  - `complete_dem_analysis.py`: step 1, DEM reprojected to the local UTM zone and terrain maps
+  - `volume_unified.py`: step 2, base, rim, depth and volume
+  - `run_summary.py`: what the interface shows about a run
+  - `build_pdf_report.py`: PDF report
+  - `legacy/`: scripts of version 1, not used
+- `backend/data/gvp_holocene.json`: frozen copy of the GVP list (Volcanoes of the World 5.3.6)
+- `benchmark/`, `paper/figures/`, `docs/`: reference rims, scripts of the figures, design notes
+
+## Files of a run
+
+In `backend/outputs/<processId>/`:
+
+| File | Content |
+|---|---|
+| `meta.json` | name of the DEM, volcano number and type |
+| `dem_working.tif` | DEM in metres used for the measurement |
+| `metrics_<DEM>.json`, `.csv` | all values, detector used, tests and their outcome |
+| `auto_result.json` | values of the automatic rim, kept when the user corrects it |
+| `caldera_rim_auto.geojson`, `caldera_rim_edited.geojson` | automatic rim and rim of the user |
+| `dem_preview.png`, `.json` | relief shown in the map |
+| `double_*.png`, `final_doublet_*.png` | terrain maps |
+| `report.pdf` | last report opened |
+
+## API
+
+| Request | What it does |
+|---|---|
+| `POST /process` | step 1; form fields `demFile`, `originalFileName`, `vnum` (GVP number); returns `processId` |
+| `GET /processStatus/<id>` | `processing`, `completed` or `failed` with the reason; `measuring` while step 2 runs |
+| `POST /calculateVolume` | step 2; form field `processId`; uses the rim of the user if there is one |
+| `GET /api/summary/<id>` | values, detectors tried, automatic and current rim |
+| `GET`, `POST`, `DELETE /api/rim/<id>` | read, save or remove the rim of the user (GeoJSON, longitude and latitude) |
+| `GET /api/metrics/<id>?format=json\|csv` | file with all the values |
+| `GET /api/report/<id>` | PDF report, built at each request |
+| `GET /api/gvp/search?q=<text>`, `GET /api/gvp/<number>` | GVP list |
+| `GET /health` | state of the server |
+
+## Development without Docker
+
+```bash
+cd backend && pip install -r requirements.txt && npm install && npm start     # http://localhost:5000
+cd frontend && npm install && npm start                                       # http://localhost:3000
+```
+
+The server reads `PORT`, `PYTHON_BIN`, `UPLOADS_DIR`, `OUTPUTS_DIR` and `FRONTEND_BUILD_DIR` from the environment or from `.env`. On a machine without a display set `MPLBACKEND=Agg` and `QT_QPA_PLATFORM=offscreen`. Values to compare with the published ones should come from the container.
+
+---
+
+## How to cite
+
+Give the article and the version that you used, e.g. *MorphoVolc 2.0, version 0.6.0*:
+
+> Solinas, M., Gentili, C., Musacchio, M., Silvestri, M., Buongiorno, M.F., Falcone, S., 2026. MorphoVolc: an open-source workflow for DEM-based morphometry and volume estimation of volcanic edifices. Applied Computing and Geosciences 31, 100399. https://doi.org/10.1016/j.acags.2026.100399
+
+The article describes the first version. Version 2.0 finds the rim and measures depth and volume in a different way, summarized above.
 
 ## License
 
-MIT License — see `LICENSE`.
-
----
-
-## Citation
-
-If you use this software, please cite the accompanying manuscript and this repository (including the tag/commit used for the results).
+MIT, see `LICENSE`. The Barlow fonts in `backend/assets/fonts/` are under the SIL Open Font License.

@@ -40,14 +40,15 @@ a:hover { color: #003F66; }
 .header-title { font-size: 20px; font-weight: 600; }
 .header-sub { font-size: 14px; color: #B9C4CE; }
 .header-nav { margin-left: auto; display: flex; align-items: center; gap: 6px; }
-.header-link { color: #FFFFFF; text-decoration: none; padding: 11px 14px; font-weight: 500; }
+.header-link { border: 0; background: transparent; cursor: pointer; color: #FFFFFF; text-decoration: none; padding: 11px 14px; font-weight: 500; }
 .header-link:hover { color: #FFFFFF; text-decoration: underline; }
 .header-new { min-height: 44px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 6px; background: transparent; color: #FFFFFF; font-weight: 600; cursor: pointer; }
 .header-new:hover { background: #26323D; }
 .footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; padding: 9px 24px; background: var(--dark); color: #B9C4CE; font-size: 14px; }
 .footer-logo { height: 30px; display: block; }
 .footer-nav { margin-left: auto; display: flex; gap: 22px; }
-.footer a, .footer a:hover { color: #FFFFFF; }
+.footer a, .footer a:hover, .footer button { color: #FFFFFF; }
+.footer button { border: 0; padding: 0; background: transparent; text-decoration: underline; cursor: pointer; }
 
 /* buttons */
 .button { display: flex; align-items: center; justify-content: center; text-align: center; width: 100%; min-height: 46px; padding: 6px 14px; border-radius: 6px; border: 1px solid; font-size: 16px; font-weight: 600; text-decoration: none; cursor: pointer; }
@@ -196,11 +197,41 @@ a:hover { color: #003F66; }
 .tool strong { display: block; font-size: 16px; line-height: 1.25; }
 .edit-panel .small { color: #4C4037; }
 
+/* how it works */
+.how { width: min(860px, calc(100vw - 32px)); max-height: calc(100vh - 48px); margin: auto; padding: 0; border: 0; border-radius: 8px; color: var(--ink); overflow-y: auto; }
+.how::backdrop { background: rgba(12, 18, 24, 0.72); }
+.how-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 14px 36px; background: #FFFFFF; border-bottom: 1px solid var(--line); }
+.how-bar h1 { font-size: 26px; font-weight: 600; }
+.how-bar .button { width: auto; }
+.how-body { padding: 22px 36px 36px; font-size: 16px; line-height: 1.5; }
+.how-body h2 { font-size: 21px; font-weight: 600; line-height: 1.2; margin: 34px 0 10px; scroll-margin-top: 92px; }
+.how-body p { max-width: 70ch; }
+.how-body .how-lead { font-size: 18px; }
+.how-steps { list-style: none; margin: 22px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px 24px; font-size: 15px; }
+.how-steps li { border-top: 4px solid; padding-top: 10px; }
+.how-steps strong { display: block; font-size: 17px; line-height: 1.3; margin-bottom: 4px; }
+.how-steps .by-app { border-color: var(--app); }
+.how-steps .by-user { border-color: var(--user); }
+.how-detectors { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px 24px; margin: 18px 0; font-size: 15px; }
+.how-detectors > div { display: flex; flex-direction: column; gap: 5px; }
+.how-tools { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: 14px; color: var(--user-ink); font-size: 15px; font-weight: 600; }
+.how-tools span { display: flex; align-items: center; gap: 8px; }
+.how-figure { display: block; width: 100%; height: auto; margin: 6px 0 14px; }
+.how-labels text { font: 600 14px Barlow, sans-serif; fill: var(--ink); }
+.how-labels text[fill] { fill: #00649C; }
+.how-terms > div { display: grid; grid-template-columns: 150px 1fr; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.how-terms dt { font-weight: 600; }
+.how-limits { padding-left: 20px; display: flex; flex-direction: column; gap: 7px; }
+.how-body blockquote { margin: 12px 0; padding: 12px 16px; background: #F2F5F7; border-radius: 6px; font-size: 15px; overflow-wrap: anywhere; }
+.how-copy { width: auto; margin-top: 14px; }
+
 @media (max-width: 1000px) {
   .start-panel, .run-panel, .values-panel, .edit-panel { max-width: none; border: 0; }
   .hero-text { padding: 110px 24px 28px; }
   .hero-text h1 { font-size: 34px; }
   .header-sub { display: none; }
+  .how-bar, .how-body { padding-left: 20px; padding-right: 20px; }
+  .how-terms > div { grid-template-columns: 1fr; gap: 0; }
 }
 
 /* On a wide window the page never scrolls: the side panels do, and their

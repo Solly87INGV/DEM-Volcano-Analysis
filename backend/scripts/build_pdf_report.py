@@ -37,7 +37,7 @@ from volume_unified import _shade_relief
 
 APP_VERSION = "0.6.0"
 ENGINE_VERSION = "0.5.2"
-REPO = "https://github.com/Solly87INGV/DEM-Volcano-Analysis"
+SOURCE = f"https://github.com/Solly87INGV/DEM-Volcano-Analysis/tree/v{APP_VERSION}"
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 W, H = A4
@@ -695,7 +695,8 @@ def page_method(sheet, run, k=1.0):
     y = sheet.para(M, y, CW, "Solinas, M., Gentili, C., Musacchio, M., Silvestri, M., Buongiorno, M.F., Falcone, S., 2026. MorphoVolc: an open-source "
                "workflow for DEM-based morphometry and volume estimation of volcanic edifices. Applied Computing and Geosciences 31, 100399. "
                '<link href="https://doi.org/10.1016/j.acags.2026.100399" color="#005A8E">https://doi.org/10.1016/j.acags.2026.100399</link><br/>'
-               f'Give also the version used, {APP_VERSION}: <link href="{REPO}" color="#005A8E">{REPO.replace("https://", "")}</link>', small)
+               "The article describes the first version. Give also the version used, whose method is summarized on this page: "
+               f'MorphoVolc 2.0, version {APP_VERSION}, <link href="{SOURCE}" color="#005A8E">{SOURCE.replace("https://", "")}</link>', small)
     footer(sheet, run, 2)
     return y
 

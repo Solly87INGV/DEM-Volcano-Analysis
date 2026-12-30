@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getStatus, getSummary, measure, pause, startRun } from './api';
 import { Footer, Header } from './components/Frame';
+import HowItWorks from './components/HowItWorks';
 import RunScreen from './components/RunScreen';
 import StartScreen from './components/StartScreen';
 
@@ -57,6 +58,7 @@ export default function App() {
   const [runId, setRunId] = useState(null); // run with results, on screen
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState('');
+  const [how, setHow] = useState(null); // null, 'top' or 'cite'
   const job = useRef(0);
 
   const follow = useCallback(async (getId, first) => {
@@ -97,13 +99,14 @@ export default function App() {
 
   return (
     <div className="app">
-      <Header onNew={runId || busy ? reset : null} />
+      <Header onNew={runId || busy ? reset : null} onHow={() => setHow('top')} />
       {runId ? (
         <RunScreen key={runId} runId={runId} />
       ) : (
         <StartScreen busy={busy} error={error} onEdit={() => setError('')} onStart={(file, volcano) => follow(() => startRun(file, volcano && volcano.vnum), PREPARING)} />
       )}
-      <Footer />
+      <Footer onCite={() => setHow('cite')} />
+      <HowItWorks at={how} onClose={() => setHow(null)} />
     </div>
   );
 }

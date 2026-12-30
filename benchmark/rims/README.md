@@ -5,8 +5,8 @@ Eleven rims come from an explicit criterion or a published map; the rim of Karth
 Polygons in lon/lat (EPSG:4326, GeoJSON Feature Polygon, `properties.source = "edited"`; `properties.origin`, where present, describes the criterion).
 
 **Reproducing the published values:** process the DEM with the listed GVP volcano number, import the file with
-**Import GeoJSON** in the rim editor (v0.5.3 or later; or copy it to `backend/outputs/<run>/caldera_rim_edited.geojson`),
-then press **Recalculate** in the results panel. The import procedure is verified in `benchmark/import_test_v0.5.3/`.
+**Import a GeoJSON file** among the tools to correct the rim, then press **Save and measure again** (from v0.6.0; in v0.5.3 the
+buttons are **Import GeoJSON** and **Recalculate**). The import procedure is verified in `benchmark/import_test_v0.5.3/`.
 
 | File | Volcano (GVP no.) | DEM | Rim criterion | Reference run |
 |---|---|---|---|---|
