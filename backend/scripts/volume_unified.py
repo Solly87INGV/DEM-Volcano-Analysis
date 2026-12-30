@@ -93,6 +93,9 @@ from scipy.ndimage import (
     binary_fill_holes,
     binary_erosion,
     label,
+    distance_transform_edt,
+    uniform_filter,
+    zoom as zoom_image,
 )
 
 from skimage import measure
@@ -443,32 +446,30 @@ def write_auto_rim_geojson(
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(feature, indent=2, ensure_ascii=False), encoding="utf-8")
 
-def _bounds_to_wgs84(bounds_tuple, src_crs) -> List[List[float]]:
+def _shade_relief(elev: np.ndarray, valid: np.ndarray, pixel_size: Tuple[float, float],
+                  azimuth: float = 315.0, altitude: float = 45.0) -> np.ndarray:
+    """Hillshade 0..1, light from NW. Graphics only: no measurement uses it.
+    pixel_size = (row spacing, column spacing) in the units of the elevation,
+    so that slopes are shaded at their true steepness. Invalid cells take the
+    elevation of the nearest valid cell, so they draw flat and leave no cliff."""
+    z = np.asarray(elev, dtype=float)
+    if not np.all(valid):
+        idx = distance_transform_edt(~valid, return_distances=False, return_indices=True)
+        z = z[tuple(idx)]
+    dy, dx = np.gradient(z, float(pixel_size[0]), float(pixel_size[1]))
+    az, alt = np.deg2rad(azimuth), np.deg2rad(altitude)
+    slope = np.arctan(np.hypot(dx, dy))
+    aspect = np.arctan2(-dx, dy)
+    hs = np.sin(alt) * np.cos(slope) + np.cos(alt) * np.sin(slope) * np.cos(az - aspect)
+    return np.clip(hs, 0.0, 1.0)
+
+def _pixel_size_m(bounds_tuple, shape: Tuple[int, int], src_crs) -> Tuple[float, float]:
     left, bottom, right, top = [float(v) for v in bounds_tuple]
-
-    try:
-        if RioCRS.from_user_input(src_crs) == RioCRS.from_epsg(4326):
-            west, south, east, north = left, bottom, right, top
-        else:
-            xs = [left, right, right, left]
-            ys = [bottom, bottom, top, top]
-            lons, lats = rio_transform(src_crs, "EPSG:4326", xs, ys)
-            west = float(min(lons))
-            east = float(max(lons))
-            south = float(min(lats))
-            north = float(max(lats))
-    except Exception as e:
-        raise RuntimeError(f"Failed to transform DEM bounds to EPSG:4326: {e}") from e
-
-    return [[south, west], [north, east]]
-
-def _downsample_for_preview(arr: np.ndarray, max_size: int = DEM_PREVIEW_MAX_SIZE) -> np.ndarray:
-    h, w = arr.shape
-    scale = max(h / float(max_size), w / float(max_size), 1.0)
-    step = int(math.ceil(scale))
-    if step <= 1:
-        return arr
-    return arr[::step, ::step]
+    py, px = abs(top - bottom) / shape[0], abs(right - left) / shape[1]
+    if RioCRS.from_user_input(src_crs).is_geographic:
+        py *= 111320.0
+        px *= 111320.0 * math.cos(math.radians((top + bottom) / 2.0))
+    return py, px
 
 def write_dem_preview(
     dem: np.ndarray,
@@ -477,48 +478,60 @@ def write_dem_preview(
     out_png: Path,
     out_json: Path,
 ) -> None:
-    arr = dem.astype(float)
-    valid = np.isfinite(arr)
+    """Shaded relief shown under the rim in the map (graphics only).
+
+    The relief is computed on the working grid and then warped to Web Mercator,
+    the projection in which Leaflet stretches an image between its bounds, so
+    that every pixel of the PNG falls on its true longitude and latitude."""
+    arr = np.asarray(dem, dtype=float)
+    # 0 marks the cells outside the source footprint (and the sea in GLO-30):
+    # they are drawn flat.
+    valid = np.isfinite(arr) & (arr > -9000.0) & (arr != 0.0)
     if not np.any(valid):
         raise RuntimeError("Cannot write DEM preview: no valid DEM pixels.")
 
-    preview = _downsample_for_preview(arr, max_size=DEM_PREVIEW_MAX_SIZE)
-    valid_p = np.isfinite(preview) & (preview > -9000.0)
-    vals = preview[valid_p]
+    pixel_size = _pixel_size_m(bounds_tuple, arr.shape, src_crs)
+    if not np.all(valid):
+        idx = distance_transform_edt(~valid, return_distances=False, return_indices=True)
+        arr = arr[tuple(idx)]
 
-    vmin = float(np.percentile(vals, 2))
-    vmax = float(np.percentile(vals, 98))
-    if not np.isfinite(vmin) or not np.isfinite(vmax) or vmax <= vmin:
-        vmin = float(np.min(vals))
-        vmax = float(np.max(vals))
-    if vmax <= vmin:
-        vmax = vmin + 1.0
+    h, w = arr.shape
+    if max(h, w) > DEM_PREVIEW_MAX_SIZE:
+        # block averaging, for display only
+        k = int(math.ceil(max(h, w) / float(DEM_PREVIEW_MAX_SIZE)))
+        arr = zoom_image(uniform_filter(arr, size=k), 1.0 / k, order=1, mode="nearest", grid_mode=True)
+    else:
+        # small tiles are interpolated so that the relief stays smooth when zoomed
+        k = max(1, min(6, DEM_PREVIEW_MAX_SIZE // max(h, w)))
+        if k > 1:
+            arr = zoom_image(arr, k, order=3, mode="nearest", grid_mode=True)
+    H, W = arr.shape
+    size = (pixel_size[0] * h / H, pixel_size[1] * w / W)
+    hs = _shade_relief(arr, np.ones(arr.shape, dtype=bool), size)
 
-    preview_norm = np.zeros_like(preview, dtype=float)
-    preview_norm[valid_p] = np.clip((preview[valid_p] - vmin) / (vmax - vmin), 0.0, 1.0)
+    left, bottom, right, top = [float(v) for v in bounds_tuple]
+    dst_transform, dst_w, dst_h = calculate_default_transform(
+        src_crs, "EPSG:3857", W, H, left, bottom, right, top)
+    warped = np.full((dst_h, dst_w), np.nan, dtype=np.float32)
+    reproject(
+        source=hs.astype(np.float32), destination=warped,
+        src_transform=rasterio.transform.from_bounds(left, bottom, right, top, W, H),
+        src_crs=src_crs, dst_transform=dst_transform, dst_crs="EPSG:3857",
+        src_nodata=np.nan, dst_nodata=np.nan, resampling=Resampling.bilinear)
 
-    # Hillshade (shaded relief) come sfondo della preview: molto piu' leggibile
-    # del grigio piatto di quota per riconoscere i bordi della caldera
-    # (feedback Federico 2026-09-10). Puramente cosmetico: NON tocca preview_norm,
-    # vmin/vmax, bounds o il JSON — cambia solo i pixel del PNG.
-    az_rad = np.deg2rad(315.0)   # azimuth luce da NW (convenzione cartografica)
-    alt_rad = np.deg2rad(45.0)   # altitudine luce
-    fill_val = float(np.nanmin(preview[valid_p]))
-    dem_filled = np.where(valid_p, preview, fill_val).astype(float)
-    dy, dx = np.gradient(dem_filled)
-    slope = np.pi / 2.0 - np.arctan(np.hypot(dx, dy))
-    aspect = np.arctan2(-dx, dy)
-    hs = (np.sin(alt_rad) * np.sin(slope) +
-          np.cos(alt_rad) * np.cos(slope) * np.cos(az_rad - aspect))
-    hs = np.clip(hs, 0.0, 1.0)
-    hs[~valid_p] = 0.0
+    # dark greys are lifted so that the rim stays readable on shaded walls
+    inside = np.isfinite(warped)
+    grey = np.where(inside, 0.16 + 0.84 * np.clip(warped, 0.0, 1.0), 0.0)
+    rgba = np.dstack([grey, grey, grey, inside.astype(float)])
 
     out_png.parent.mkdir(parents=True, exist_ok=True)
-    plt.imsave(str(out_png), hs, cmap="gray", vmin=0.0, vmax=1.0)
+    plt.imsave(str(out_png), rgba)
 
-    bounds_wgs84 = _bounds_to_wgs84(bounds_tuple, src_crs)
+    x0, y0 = dst_transform * (0, 0)
+    x1, y1 = dst_transform * (dst_w, dst_h)
+    lons, lats = rio_transform("EPSG:3857", "EPSG:4326", [x0, x1], [y0, y1])
     meta = {
-        "bounds": bounds_wgs84,
+        "bounds": [[float(min(lats)), float(min(lons))], [float(max(lats)), float(max(lons))]],
         "crs": "EPSG:4326",
     }
     out_json.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -2519,25 +2532,17 @@ def find_opposite_slope_points(slope: np.ndarray, contour: np.ndarray) -> Tuple[
     p2 = (int(c[idx2, 0]), int(c[idx2, 1]))
     return p1, p2
 
-def _hillshade_for_doublet(dem: np.ndarray, azimuth: float = 315.0, altitude: float = 45.0) -> np.ndarray:
+def _hillshade_for_doublet(dem: np.ndarray, pixel_size: float = 1.0) -> np.ndarray:
     """Hillshade normalizzato 0..1 per lo sfondo del doublet. Puramente
     cosmetico: non entra in nessun calcolo morfometrico/volumetrico."""
     arr = np.asarray(dem, dtype=float)
     valid = np.isfinite(arr)
     if not np.any(valid):
         return np.zeros_like(arr, dtype=float)
-    fill_val = float(np.nanmin(arr[valid]))
-    dem_filled = np.where(valid, arr, fill_val)
-    az_rad = np.deg2rad(azimuth)
-    alt_rad = np.deg2rad(altitude)
-    dy, dx = np.gradient(dem_filled)
-    slope = np.pi / 2.0 - np.arctan(np.hypot(dx, dy))
-    aspect = np.arctan2(-dx, dy)
-    hs = (np.sin(alt_rad) * np.sin(slope) +
-          np.cos(alt_rad) * np.cos(slope) * np.cos(az_rad - aspect))
-    hs = np.clip(hs, 0.0, 1.0)
+    hs = _shade_relief(arr, valid, (pixel_size, pixel_size))
     hs[~valid] = np.nan
     return hs
+
 # -------------------- outputs: PNG doublet --------------------
 def save_final_doublet_png(
     dem: np.ndarray,
@@ -2548,6 +2553,7 @@ def save_final_doublet_png(
     cal_p1: Tuple[int, int],
     cal_p2: Tuple[int, int],
     out_path: Path,
+    pixel_size: float = 1.0,
 ):
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -2562,7 +2568,7 @@ def save_final_doublet_png(
     gs = gridspec.GridSpec(1, 3, figure=fig, width_ratios=[1.0, 0.08, 1.0], wspace=0.15)
 
     ax1 = fig.add_subplot(gs[0, 0])
-    _hs1 = _hillshade_for_doublet(_dem_bg)
+    _hs1 = _hillshade_for_doublet(_dem_bg, pixel_size)
     ax1.imshow(_hs1, cmap="gray", origin="upper", interpolation="nearest", resample=False, vmin=0.0, vmax=1.0)
     im1 = ax1.imshow(_dem_bg, cmap="terrain", origin="upper", interpolation="nearest", resample=False, alpha=0.5)
     ax1.plot(base_contour[:, 1], base_contour[:, 0], "w-", linewidth=1)
@@ -2579,7 +2585,7 @@ def save_final_doublet_png(
     ax_sp.axis("off")
 
     ax2 = fig.add_subplot(gs[0, 2])
-    _hs2 = _hillshade_for_doublet(_dem_bg)
+    _hs2 = _hillshade_for_doublet(_dem_bg, pixel_size)
     ax2.imshow(_hs2, cmap="gray", origin="upper", interpolation="nearest", resample=False, vmin=0.0, vmax=1.0)
     im2 = ax2.imshow(_dem_bg, cmap="terrain", origin="upper", interpolation="nearest", resample=False, alpha=0.5)
     caldera_plot = np.vstack([caldera_contour, caldera_contour[0]])
@@ -3071,6 +3077,7 @@ def main() -> int:
         cal_p1=out["caldera_points"]["p1_rc"],
         cal_p2=out["caldera_points"]["p2_rc"],
         out_path=doublet_path,
+        pixel_size=float((meta.get("res") or [1.0])[0]),
     )
 
     metrics = {

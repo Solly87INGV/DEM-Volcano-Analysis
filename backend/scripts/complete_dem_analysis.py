@@ -109,10 +109,11 @@ class CustomNavigationToolbar(NavigationToolbar):
                 break
 
 # Funzioni di analisi (rimangono invariate, tranne aggiunta secondo slope)
-def calculate_hillshade(dem, azimuth=45, altitude=45):
-    x, y = np.gradient(dem)
+def calculate_hillshade(dem, res, azimuth=315, altitude=45):
+    """Hillshade 0-255, light from NW. res = pixel size, in the units of the DEM."""
+    x, y = np.gradient(dem, res)
     slope = np.pi / 2 - np.arctan(np.sqrt(x ** 2 + y ** 2))
-    aspect = np.arctan2(-x, y)
+    aspect = np.arctan2(-y, x)
     azimuth_rad = np.radians(azimuth)
     altitude_rad = np.radians(altitude)
     shaded = (
@@ -124,8 +125,9 @@ def calculate_hillshade(dem, azimuth=45, altitude=45):
     return hillshade
 
 def calculate_aspect(dem):
-    x, y = np.gradient(dem)
-    aspect = np.arctan2(-x, y)
+    """Direction the slope faces, in degrees: 0 = N, clockwise (E = 90)."""
+    x, y = np.gradient(dem)  # x: southward, y: eastward
+    aspect = np.arctan2(-y, x)
     aspect = np.degrees(aspect)
     aspect = np.where(aspect < 0, 360 + aspect, aspect)
     return aspect
@@ -144,15 +146,9 @@ def shaded_relief(dem, scale=10):
     shaded *= scale
     return shaded
 
-def calculate_slope_2(dem):
-    """Slope in gradi, metodo 1 (spaziatura implicita = 1)."""
-    dz_dx, dz_dy = np.gradient(dem)
-    slope = np.arctan(np.sqrt(dz_dx ** 2 + dz_dy ** 2)) * (180 / np.pi)
-    return slope
-
 def calculate_slope_res(dem, dx, dy):
     """
-    Slope in gradi, metodo 2 (come la vecchia calcola_pendenza):
+    Slope in gradi (come la vecchia calcola_pendenza):
     usa la risoluzione spaziale esplicita dx, dy.
     """
     dzdx, dzdy = np.gradient(dem, dx, dy)
@@ -773,7 +769,9 @@ def _save_doublets_from_arrays(analysis_triplets, titles, cmaps, units, descript
             wspace=0.15
         )
 
-        ax1 = fig.add_subplot(gs[0, 0])
+        # a pair may hold one map only: it is drawn alone, centred
+        single = data2 is None
+        ax1 = fig.add_subplot(gs[0, :] if single else gs[0, 0])
         im1 = ax1.imshow(data1, cmap=c_list[0], origin='upper')
         ax1.set_title(t_list[0], pad=8)
         ax1.set_aspect('equal', adjustable='box')
@@ -786,21 +784,22 @@ def _save_doublets_from_arrays(analysis_triplets, titles, cmaps, units, descript
         ax1.text(0.5, -0.18, d_list[0], transform=ax1.transAxes,
                  ha='center', fontsize=9, wrap=True)
 
-        ax_spacer = fig.add_subplot(gs[0, 1])
-        ax_spacer.axis('off')
+        if not single:
+            ax_spacer = fig.add_subplot(gs[0, 1])
+            ax_spacer.axis('off')
 
-        ax2 = fig.add_subplot(gs[0, 2])
-        im2 = ax2.imshow(data2, cmap=c_list[1], origin='upper')
-        ax2.set_title(t_list[1], pad=8)
-        ax2.set_aspect('equal', adjustable='box')
+            ax2 = fig.add_subplot(gs[0, 2])
+            im2 = ax2.imshow(data2, cmap=c_list[1], origin='upper')
+            ax2.set_title(t_list[1], pad=8)
+            ax2.set_aspect('equal', adjustable='box')
 
-        divider2 = make_axes_locatable(ax2)
-        cax2 = divider2.append_axes("right", size="4.6%", pad=0.25)
-        cbar2 = fig.colorbar(im2, cax=cax2)
-        cbar2.set_label(f"{u_list[1]}", rotation=90)
+            divider2 = make_axes_locatable(ax2)
+            cax2 = divider2.append_axes("right", size="4.6%", pad=0.25)
+            cbar2 = fig.colorbar(im2, cax=cax2)
+            cbar2.set_label(f"{u_list[1]}", rotation=90)
 
-        ax2.text(0.5, -0.18, d_list[1], transform=ax2.transAxes,
-                 ha='center', fontsize=9, wrap=True)
+            ax2.text(0.5, -0.18, d_list[1], transform=ax2.transAxes,
+                     ha='center', fontsize=9, wrap=True)
 
         fig.suptitle(f"Location: {file_name} — Panel {i+1}/{num_triplets}", fontsize=13)
 
@@ -812,9 +811,9 @@ def _save_doublets_from_arrays(analysis_triplets, titles, cmaps, units, descript
                 "filename": fname,
                 "abs_path": fpath,
                 "public_path": f"/outputs/{os.path.basename(out_dir)}/{fname}",
-                "titles": t_list,
-                "units": u_list,
-                "descriptions": d_list
+                "titles": [x for x in t_list if x],
+                "units": [x for x in u_list if x],
+                "descriptions": [x for x in d_list if x]
             })
             print(f"[DEBUG] Saved analysis double-panel PNG: {fpath}")
         except Exception as e:
@@ -1434,7 +1433,7 @@ def main():
         with phase("derivatives"):
             with phase("calc: hillshade"):
                 print("[DEBUG] Starting Hillshade calculation.")
-                hillshade = calculate_hillshade(dem)
+                hillshade = calculate_hillshade(dem, res)
                 print("[DEBUG] Hillshade calculated successfully.")
 
             with phase("calc: aspect"):
@@ -1457,15 +1456,10 @@ def main():
                 roughness = calculate_roughness(dem)
                 print("[DEBUG] Roughness calculated successfully.")
 
-            with phase("calc: slope_method1"):
-                print("[DEBUG] Starting Slope calculation (method 1).")
-                slope_deg_1 = calculate_slope_2(dem)
-                print("[DEBUG] Slope (method 1) calculated successfully.")
-
-            with phase("calc: slope_method2"):
-                print("[DEBUG] Starting Slope calculation (method 2 - dx,dy=res).")
-                slope_deg_2 = calculate_slope_res(dem, res, res)
-                print("[DEBUG] Slope (method 2) calculated successfully.")
+            with phase("calc: slope"):
+                print("[DEBUG] Starting Slope calculation.")
+                slope_deg = calculate_slope_res(dem, res, res)
+                print("[DEBUG] Slope calculated successfully.")
 
             with phase("calc: curvature"):
                 print("[DEBUG] Starting Curvature calculation.")
@@ -1508,7 +1502,7 @@ def main():
         print("[DEBUG] Preparing analysis triplets.")
         analysis_triplets = [
             (dem, shaded, hillshade),                             # Prima finestra
-            (dem, slope_deg_1, slope_deg_2),                      # Seconda finestra
+            (dem, slope_deg, None),                               # Seconda finestra (un solo pannello)
             (dem, roughness, convexity),                          # Terza finestra
             (aspect, curvature_smoothed_normalized,               # Quarta finestra
              normalized_log_gaussian_curvature)
@@ -1516,29 +1510,29 @@ def main():
         print("[DEBUG] Analysis triplets prepared.")
         titles = [
             "DEM", "Shaded Relief", "Hillshade",
-            "DEM", "Slope 1", "Slope 2",
+            "DEM", "Slope", None,
             "DEM", "Roughness", "Convexity",
             "Aspect", "Amplified and Smoothed Curvature", "Logarithmic Amplified Gaussian Curvature"
         ]
         cmaps = [
             "terrain", "gray", "gray",
-            "terrain", "plasma", "plasma",
+            "terrain", "plasma", None,
             "terrain", "seismic", "twilight",
             "twilight", "plasma", "plasma"
         ]
         units = [
             "m", "Adimensional", "Adimensional",   # Prima finestra
-            "m", "Degrees", "Degrees",            # Seconda finestra
+            "m", "Degrees", None,                 # Seconda finestra
             "m", "Adimensional", "Adimensional",  # Terza finestra
             "Degrees", "Adimensional", "Adimensional"   # Quarta finestra
         ]
         descriptions = [
             "Represents terrain elevation in meters above sea level.",
             "Simulates light and shadow effects on the terrain.",
-            "Relative terrain illumination (Sun Alt 45°, Az 45°).",
+            "Relative terrain illumination (Sun Alt 45°, Az 315°).",
             "Represents terrain elevation in meters above sea level.",
-            "Slope in degrees (method 1).",
-            "Slope in degrees (method 2, uses DEM resolution).",
+            "Slope in degrees.",
+            None,
             "Represents terrain elevation in meters above sea level.",
             "Measures local variations in elevation.",
             "Shows whether terrain areas are convex or concave.",
