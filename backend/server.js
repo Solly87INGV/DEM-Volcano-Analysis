@@ -105,6 +105,8 @@ const upload = multer({ storage });
 
 // Processing status map (per complete_dem_analysis)
 const processingStatus = {};
+// Runs whose rim is being measured now (volume_unified): one at a time per run
+const measuring = new Set();
 
 // ---------------------------
 // Python env helper
@@ -605,7 +607,7 @@ app.post('/process', upload.single('demFile'), (req, res) => {
 app.get('/processStatus/:processId', (req, res) => {
   const { processId } = req.params;
   const statusInfo = processingStatus[processId] || step1StatusFromDisk(processId);
-  if (statusInfo) return res.json(statusInfo);
+  if (statusInfo) return res.json({ ...statusInfo, measuring: measuring.has(processId) });
   res.status(404).json({ error: 'Process ID not found' });
 });
 
@@ -660,6 +662,10 @@ app.post('/calculateVolume', upload.single('demFile'), (req, res) => {
 
   // Use processId from step1 if present
   const processId = req.body.processId ? String(req.body.processId) : uuidv4();
+
+  if (measuring.has(processId)) {
+    return res.status(409).json({ error: 'This run is already being measured.', processId });
+  }
 
   const procDir = path.join(outputsDir, processId);
   fs.mkdirSync(procDir, { recursive: true });
@@ -789,12 +795,14 @@ app.post('/calculateVolume', upload.single('demFile'), (req, res) => {
     });
   });
 
+  measuring.add(processId);
   child.on('error', (e) => {
     errorData += `\n${e.message}`;
   });
 
   child.on('close', (code, signal) => {
     const dt = (performance.now() - t0).toFixed(1);
+    measuring.delete(processId);
     if (signal === 'SIGKILL') errorData += '\nKilled'; // out of memory, as a rule
     console.log(`[TIMING][SERVER] /calculateVolume finished in ${dt} ms (code=${code})`);
 
@@ -1224,10 +1232,7 @@ if (frontendBuildDir && fs.existsSync(frontendBuildDir)) {
       req.path.startsWith('/processStatus') ||
       req.path.startsWith('/processComplete') ||
       req.path.startsWith('/analysis') ||
-      req.path.startsWith('/api/report') ||
-      req.path.startsWith('/api/metrics') ||
-      req.path.startsWith('/api/rim') ||
-      req.path.startsWith('/api/gvp') ||
+      req.path.startsWith('/api/') ||
       req.path.startsWith('/health')
     ) {
       return next();

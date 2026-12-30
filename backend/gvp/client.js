@@ -186,19 +186,24 @@ function resolveByVnum(vnum) {
   return _state.byVnum.get(key) || null;
 }
 
+// Accents and case are ignored; names that start with the query come first.
+// A query made of digits matches the volcano number.
+function plainText(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
 function searchByName(query, limit = 10) {
-  const q = String(query || '').trim().toLowerCase();
+  const q = plainText(query);
   if (!q) return [];
-  const out = [];
   const cap = Math.max(1, Math.min(50, Number(limit) || 10));
-  for (const rec of _state.all) {
-    const name = String(rec.name || '').toLowerCase();
-    if (name.includes(q)) {
-      out.push(rec);
-      if (out.length >= cap) break;
-    }
-  }
-  return out;
+  if (/^\d+$/.test(q)) return _state.all.filter((r) => r.vnum.startsWith(q)).slice(0, cap);
+  const rank = (name) => (name.startsWith(q) ? 0 : new RegExp(`[^a-z0-9]${q.replace(/[^a-z0-9 ]/g, '.')}`).test(name) ? 1 : 2);
+  return _state.all
+    .map((rec) => ({ rec, name: plainText(rec.name) }))
+    .filter((x) => x.name.includes(q))
+    .sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name))
+    .slice(0, cap)
+    .map((x) => x.rec);
 }
 
 function getStatus() {

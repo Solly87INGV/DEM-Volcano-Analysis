@@ -275,9 +275,10 @@ def user_rim(feature):
         origin, text = "imported", f"Imported from {p.get('import_file_name') or 'a GeoJSON file'}"
     else:
         origin, text = {
-            "vertex_edit": ("moved", "Automatic rim with points moved by hand"),
+            "vertex_edit": ("moved", "Earlier rim of the user, with points moved by hand"
+                            if p.get("started_from") == "user" else "Automatic rim with points moved by hand"),
             "manual_vertex_draw": ("drawn", "Drawn point by point"),
-            "manual_freehand_draw": ("freehand", "Traced freehand"),
+            "manual_freehand": ("freehand", "Traced freehand"),
         }.get(p.get("rim_edit_method"), ("supplied", "Supplied by the user"))
     return {"origin": origin, "text": text, "points": points, "saved_at": p.get("saved_at")}
 
