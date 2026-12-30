@@ -90,7 +90,7 @@ The benchmark was computed in the Docker container of v0.5.2: Node 20, Python 3.
   - `build_pdf_report.py`: PDF report
   - `legacy/`: scripts of version 1, not used
 - `backend/data/gvp_holocene.json`: frozen copy of the GVP list (Volcanoes of the World 5.3.6)
-- `benchmark/`, `paper/figures/`, `docs/`: reference rims, scripts of the figures, design notes
+- `benchmark/`, `paper/figures/`: reference rims, scripts of the figures
 
 ## Files of a run
 
