@@ -89,14 +89,27 @@ a:hover { color: #003F66; }
 .plan-step.is-narrow { flex-direction: column; align-items: flex-start; gap: 4px; }
 .start-action { margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
 .hero { flex: 999 1 560px; min-height: 480px; position: relative; overflow: hidden; }
-.hero > img, .hero > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hero > img { object-fit: cover; }
+.hero img, .hero svg, .hero-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero img { object-fit: cover; }
+.hero-layer { transition: opacity 0.7s ease; }
+.hero-xray, .is-working .hero-lines { opacity: 0; }
+.is-working .hero-xray { opacity: 1; }
+.cavity-line { fill: none; stroke: #E4F7FF; stroke-width: 1.3; stroke-linejoin: round; opacity: 0.8; }
 .crater-halo, .crater-line { fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .crater-halo { stroke: #FFFFFF; stroke-width: 7; }
 .crater-line { stroke: var(--app); stroke-width: 4; }
-.is-tracing path { stroke-dasharray: 100; animation: trace 3.2s ease-in-out infinite; }
-@keyframes trace { from { stroke-dashoffset: 100; } 70%, to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) { .is-tracing path { animation: none; } }
+.hero-scan { display: none; position: absolute; left: 0; right: 0; top: 42%; height: 130px; background: linear-gradient(to bottom, rgba(140, 220, 255, 0), rgba(140, 220, 255, 0.26) 96%, #DFF6FF 98%, rgba(140, 220, 255, 0)); }
+.is-working .hero-scan { display: block; animation: scan 3.6s ease-in-out infinite alternate; }
+.is-working .cavity-line { animation: cavity 3.6s linear infinite; }
+.is-working .crater-halo, .is-working .crater-line { stroke-dasharray: 100; animation: trace 3.6s ease-in-out infinite; }
+@keyframes scan { from { top: 22%; } to { top: 62%; } }
+@keyframes cavity { 0%, 40%, 100% { stroke-width: 1.3; opacity: 0.8; } 18% { stroke-width: 3; opacity: 1; } }
+@keyframes trace { 0%, 15% { stroke-dashoffset: 100; } 72%, 100% { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-layer { transition: none; }
+  .is-working .hero-scan { display: none; }
+  .is-working .cavity-line, .is-working .crater-halo, .is-working .crater-line { animation: none; stroke-dasharray: none; }
+}
 .hero-text { position: absolute; left: 0; right: 0; bottom: 0; padding: 150px 48px 40px; color: #FFFFFF; background: linear-gradient(to top, rgba(12, 18, 24, 0.9) 40%, rgba(12, 18, 24, 0)); }
 .hero-text h1 { font-size: 46px; font-weight: 600; line-height: 1.08; letter-spacing: -0.01em; margin-bottom: 22px; }
 .hero-wait { font-size: 18px; max-width: 560px; }

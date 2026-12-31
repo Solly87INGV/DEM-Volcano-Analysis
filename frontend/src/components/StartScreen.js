@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { getVolcano, searchVolcanoes } from '../api';
 import { DetectorGlyph } from './Glyphs';
+import Hero from './Hero';
 
 const NAMES = {
   slope: 'Slope-based detector',
@@ -14,9 +15,6 @@ const ORDER = {
   continental: ['contour', 'filling'],
   island: ['slope'],
 };
-
-// Outline of the crater on the photo of Etna (1500 x 911 px)
-const CRATER = 'M643 440 L652 461 L672 474 L702 479 L745 483 L775 486 L805 487 L838 484 L870 477 L893 467 L908 450 L917 430 L918 412 L910 400 L895 392 L860 388 L820 386 L780 385 L740 385 L712 388 L685 396 L662 412 L648 427 Z';
 
 function FileField({ file, onFile, disabled }) {
   const input = useRef(null);
@@ -212,30 +210,23 @@ export default function StartScreen({ onStart, onEdit, busy, error }) {
         </div>
       </form>
 
-      <section className="hero">
-        <img src="/images/ingv_Etna.jpg" alt="Summit craters of Mount Etna, with a steaming open crater in the foreground" />
-        <svg viewBox="0 0 1500 911" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className={busy ? 'is-tracing' : ''}>
-          <path d={CRATER} pathLength="100" className="crater-halo" />
-          <path d={CRATER} pathLength="100" className="crater-line" />
-        </svg>
-        <div className="hero-text">
-          {busy ? (
-            <div role="status">
-              <h1>{busy.title}</h1>
-              <p className="hero-wait">{busy.text}</p>
+      <Hero working={!!busy}>
+        {busy ? (
+          <div role="status">
+            <h1>{busy.title}</h1>
+            <p className="hero-wait">{busy.text}</p>
+          </div>
+        ) : (
+          <>
+            <h1>The app proposes a rim.<br />You have the last word.</h1>
+            <div className="hero-steps">
+              <div className="by-app"><strong>The app finds the rim</strong><br />and measures the depression inside it.</div>
+              <div className="by-user"><strong>You check it on the relief</strong><br />and redraw it where it is wrong.</div>
+              <div className="by-app"><strong>The app measures again</strong><br />with the same definitions.</div>
             </div>
-          ) : (
-            <>
-              <h1>The app proposes a rim.<br />You have the last word.</h1>
-              <div className="hero-steps">
-                <div className="by-app"><strong>The app finds the rim</strong><br />and measures the depression inside it.</div>
-                <div className="by-user"><strong>You check it on the relief</strong><br />and redraw it where it is wrong.</div>
-                <div className="by-app"><strong>The app measures again</strong><br />with the same definitions.</div>
-              </div>
-            </>
-          )}
-        </div>
-      </section>
+          </>
+        )}
+      </Hero>
     </main>
   );
 }
