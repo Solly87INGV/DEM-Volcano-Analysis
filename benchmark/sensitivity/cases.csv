@@ -1,0 +1,21 @@
+structure,dem,vnum,rim,position,area_km2,depth_m,volume_km3
+Fernandina,Fernandina.tif,353010,automatic,automatic,24.79,867,13.85
+Darwin,Darwin.tif,353030,automatic,automatic,24.12,273,5.54
+Okmok,Okmok.tif,311290,automatic,automatic,84.02,577,34.35
+Ambrym inner,Ambrym_1.tif,257040,automatic,automatic,4.78,89,0.110
+Alcedo,Alcedo.tif,353040,automatic,automatic,39.05,259,8.48
+Fentale,Fentale.tif,221190,automatic,automatic,6.81,237,1.21
+Miyakejima,Miyakejima-Oyama.tif,284040,automatic,automatic,1.33,398,0.330
+Puyehue,Puyehue.tif,357150,automatic,automatic,3.08,212,0.558
+Nyiragongo,Nyiragongo.tif,223030,automatic,automatic,1.08,366,0.252
+Karthala,Karthala.tif,233010,Karthala_rim.geojson,crest,6.69,235,0.512
+Ambrym outer,Ambrym_1.tif,257040,Ambrym_outer_rim.geojson,foot,115.0,205,11.68
+Fogo,Fogo_recenter.tif,384010,Fogo_rim.geojson,crest,0.194,121,0.0097
+Aniakchak,Aniakchak.tif,312090,Aniakchak_rim.geojson,crest,79.85,799,47.0
+Nyamulagira,Nyamulagira.tif,223020,Nyamulagira_rim.geojson,crest,3.50,167,0.300
+Izu-Oshima,Izu-Oshima_2.tif,284010,Izu-Oshima_rim.geojson,crest,7.11,164,0.566
+Tengger,Tengger.tif,263310,Tengger_rim.geojson,crest,44.9,467,15.4
+Dolomieu,Piton_de_la_fournaise.tif,233020,Piton_Dolomieu_rim.geojson,crest,0.90,348,0.183
+Chaiten,Chaiten.tif,358041,Chaiten_rim.geojson,foot,5.69,181,0.363
+Valles,Valles.tif,327010,Valles_rim.geojson,divide,446.4,712,193.4
+Long Valley,Long_Valley.tif,323822,Long_Valley_rim.geojson,foot,443.7,566,175
