@@ -26,7 +26,7 @@ buttons are **Import GeoJSON** and **Recalculate**). The import procedure is ver
 \* Run folder no longer on disk; values are recorded in the benchmark table and are reproducible from this file and the DEM.
 
 DEMs: Copernicus GLO-30 (via OpenTopography), reprojected to UTM by MorphoVolc step 1.
-Apart from Karthala, hand-drawn rims were used only to quantify the sensitivity of the volume to the rim position; they are not reference rims.
+Apart from Karthala, no reference rim was traced by hand. The sensitivity of the volume to the rim position is measured by simulation, in `benchmark/sensitivity/`.
 
 `scripts/` contains one script per criterion that regenerates these rims from the DEMs (all within one DEM pixel of the archived files); see `scripts/README.md`.
 

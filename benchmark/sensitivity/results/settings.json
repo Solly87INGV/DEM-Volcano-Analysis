@@ -1,0 +1,18 @@
+{
+ "seed": 20261231,
+ "draws": 500,
+ "sigmas_cells": [
+  1.0,
+  2.0,
+  3.0
+ ],
+ "parts": 24,
+ "check_parts": [
+  12,
+  48
+ ],
+ "step_cells": 0.5,
+ "python": "3.11.2",
+ "numpy": "2.4.6",
+ "problems": []
+}
